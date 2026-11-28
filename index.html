@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retail Spark</title>
+<style>
+:root{
+  --bg:#f6f5f1; --panel:#ffffff; --ink:#1d1f23; --muted:#6b6f76; --line:#e4e2dc;
+  --accent:#d9611c; --accent-soft:#fbe9dd;
+  --good:#1f7a4d; --good-soft:#e1f2e8; --warn:#a86a00; --warn-soft:#fbf0d6;
+  --bad:#b3261e; --bad-soft:#f9e0de; --info:#2457a6; --info-soft:#e2ebf8;
+  --bar:#d9611c;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#16171a; --panel:#1f2125; --ink:#ececea; --muted:#a0a3a9; --line:#33363c;
+    --accent:#f08a4b; --accent-soft:#3a2619;
+    --good:#5cc48d; --good-soft:#18301f; --warn:#e3b04b; --warn-soft:#352a12;
+    --bad:#f07d74; --bad-soft:#3a1a18; --info:#7fa8ec; --info-soft:#18243a;
+    --bar:#f08a4b;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#16171a; --panel:#1f2125; --ink:#ececea; --muted:#a0a3a9; --line:#33363c;
+  --accent:#f08a4b; --accent-soft:#3a2619;
+  --good:#5cc48d; --good-soft:#18301f; --warn:#e3b04b; --warn-soft:#352a12;
+  --bad:#f07d74; --bad-soft:#3a1a18; --info:#7fa8ec; --info-soft:#18243a;
+  --bar:#f08a4b;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;align-items:center;gap:16px;padding:14px 24px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{font-weight:700;font-size:18px;letter-spacing:-.2px}
+.brand span{color:var(--accent)}
+.store{color:var(--muted);font-size:13px}
+nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+nav button{border:0;background:transparent;color:var(--muted);padding:8px 12px;border-radius:8px;font:inherit;cursor:pointer}
+nav button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+main{max-width:1200px;margin:0 auto;padding:24px 16px 60px}
+h1{font-size:22px;margin:0 0 4px}
+h2{font-size:16px;margin:28px 0 10px}
+.sub{color:var(--muted);margin:0 0 18px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.kpi .label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.4px}
+.kpi .val{font-size:24px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi .note{color:var(--muted);font-size:12px;margin-top:2px}
+.kpi.hl .val{color:var(--accent)}
+.table-wrap{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;min-width:720px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:12px;color:var(--muted);font-weight:600;background:var(--panel);position:sticky;top:0;cursor:pointer;user-select:none}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:0}
+td.why{white-space:normal;min-width:260px;color:var(--muted)}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600}
+.t-expand{background:var(--good-soft);color:var(--good)}
+.t-keep{background:var(--info-soft);color:var(--info)}
+.t-reprice{background:var(--warn-soft);color:var(--warn)}
+.t-reduce{background:var(--warn-soft);color:var(--warn)}
+.t-drop{background:var(--bad-soft);color:var(--bad)}
+.t-A{background:var(--good-soft);color:var(--good)} .t-B{background:var(--info-soft);color:var(--info)} .t-C{background:var(--bad-soft);color:var(--bad)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.filters button,.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:6px 12px;border-radius:999px;font:inherit;font-size:13px;cursor:pointer}
+.filters button.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+select,input[type=number],input[type=text],textarea{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit}
+textarea{width:100%;min-height:160px;font-family:ui-monospace,Consolas,monospace;font-size:12px}
+.opps{display:grid;gap:10px}
+.opp{display:flex;gap:14px;align-items:flex-start}
+.opp .amt{font-weight:700;color:var(--good);min-width:90px;text-align:right;font-variant-numeric:tabular-nums}
+.opp .t{font-weight:600}
+.opp .d{color:var(--muted);font-size:13px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:820px){.grid2{grid-template-columns:1fr}}
+.barrow{display:grid;grid-template-columns:130px 1fr 70px;gap:10px;align-items:center;margin:6px 0;font-size:13px}
+.bars{position:relative;height:18px}
+.bars .b1,.bars .b2{position:absolute;left:0;height:8px;border-radius:4px}
+.bars .b1{top:0;background:var(--bar)}
+.bars .b2{top:10px;background:var(--muted);opacity:.45}
+.legend{display:flex;gap:14px;color:var(--muted);font-size:12px;margin-bottom:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.pos{color:var(--good)} .neg{color:var(--bad)}
+.muted{color:var(--muted)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.hidden{display:none}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+.score{display:inline-block;width:38px;text-align:center;border-radius:6px;padding:1px 0;font-weight:700}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Retail <span>Spark</span></div>
+  <div class="store" id="storeName">Sample store</div>
+  <nav id="nav">
+    <button data-tab="overview" class="on">Overview</button>
+    <button data-tab="assortment">What to stock</button>
+    <button data-tab="categories">Categories</button>
+    <button data-tab="pricing">Pricing</button>
+    <button data-tab="suppliers">Suppliers</button>
+    <button data-tab="waste">Wasted money</button>
+    <button data-tab="data">Data</button>
+  </nav>
+</header>
+<main>
+  <section id="tab-overview"></section>
+  <section id="tab-assortment" class="hidden"></section>
+  <section id="tab-categories" class="hidden"></section>
+  <section id="tab-pricing" class="hidden"></section>
+  <section id="tab-suppliers" class="hidden"></section>
+  <section id="tab-waste" class="hidden"></section>
+  <section id="tab-data" class="hidden"></section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   Retail Spark — assortment & margin assistant for small shops
+   All data stays in the browser. Sales figures cover 90 days.
+   ============================================================ */
+
+const CSV_COLUMNS = ["sku","name","category","supplier","cost","price","units_90d","on_hand","facings","shrink_units_90d"];
+
+const SAMPLE_PRODUCTS = `sku,name,category,supplier,cost,price,units_90d,on_hand,facings,shrink_units_90d
+1001,Whole Milk 1 gal,Dairy,Valley Dairy Co,2.35,3.49,1820,140,4,22
+1002,2% Milk 1 gal,Dairy,Valley Dairy Co,2.30,3.49,1310,120,3,18
+1003,Oat Milk 64oz,Dairy,Green Pantry Dist,2.90,4.99,240,96,3,6
+1004,Greek Yogurt 32oz,Dairy,Valley Dairy Co,3.10,5.49,410,60,2,9
+1005,Cheddar Block 8oz,Dairy,Valley Dairy Co,2.05,3.99,520,70,2,4
+1006,Goat Cheese 4oz,Dairy,Artisan Foods LLC,3.40,5.99,38,44,2,5
+1007,Butter Salted 1lb,Dairy,Valley Dairy Co,3.20,4.79,690,80,2,3
+1101,White Bread Loaf,Bakery,Sunrise Bakery,1.10,2.49,1450,60,3,95
+1102,Whole Wheat Bread,Bakery,Sunrise Bakery,1.30,2.99,880,45,3,61
+1103,Sourdough Boule,Bakery,Artisan Foods LLC,2.60,5.49,160,20,2,34
+1104,Bagels 6ct,Bakery,Sunrise Bakery,1.45,3.29,410,30,2,22
+1105,Gluten-Free Bread,Bakery,Green Pantry Dist,3.80,6.49,45,24,2,8
+1201,Cola 12pk,Beverages,Metro Beverage,4.10,5.99,1240,220,4,6
+1202,Lemon-Lime 12pk,Beverages,Metro Beverage,4.10,5.99,610,180,3,4
+1203,Spring Water 24pk,Beverages,Metro Beverage,2.80,4.49,1580,260,4,10
+1204,Cold Brew Coffee 48oz,Beverages,Green Pantry Dist,3.20,6.49,290,40,2,2
+1205,Energy Drink 16oz,Beverages,Metro Beverage,1.35,2.99,1720,150,3,28
+1206,Kombucha 16oz,Beverages,Green Pantry Dist,1.95,3.99,95,120,3,9
+1207,Orange Juice 52oz,Beverages,Valley Dairy Co,2.70,4.29,560,70,2,7
+1208,Imported Sparkling Water,Beverages,Artisan Foods LLC,1.60,2.79,52,210,3,3
+1301,Potato Chips Family,Snacks,Crunch Snacks Inc,2.10,4.29,880,130,3,12
+1302,Tortilla Chips,Snacks,Crunch Snacks Inc,1.95,3.99,640,110,3,10
+1303,Salsa 16oz,Snacks,Crunch Snacks Inc,1.70,3.49,300,90,2,2
+1304,Trail Mix 10oz,Snacks,Green Pantry Dist,3.10,5.99,140,75,2,3
+1305,Pretzels 16oz,Snacks,Crunch Snacks Inc,1.50,2.99,390,85,2,4
+1306,Kale Chips 2oz,Snacks,Green Pantry Dist,2.40,4.99,22,64,2,4
+1307,Chocolate Bar,Snacks,Metro Beverage,0.80,1.99,1960,240,2,85
+1401,Paper Towels 6pk,Household,CleanCo Supply,5.40,8.99,420,90,3,3
+1402,Toilet Paper 12pk,Household,CleanCo Supply,6.90,11.49,510,85,4,2
+1403,Dish Soap 24oz,Household,CleanCo Supply,1.60,3.49,330,70,2,4
+1404,Laundry Detergent 92oz,Household,CleanCo Supply,7.20,12.99,260,55,3,9
+1405,Eco Laundry Pods 30ct,Household,Green Pantry Dist,9.10,15.99,28,48,2,1
+1406,Trash Bags 40ct,Household,CleanCo Supply,4.30,7.99,240,60,2,2
+1501,Canned Tomatoes 28oz,Pantry,Harvest Wholesale,1.05,1.99,620,180,2,3
+1502,Spaghetti 1lb,Pantry,Harvest Wholesale,0.85,1.79,700,210,2,2
+1503,Peanut Butter 16oz,Pantry,Harvest Wholesale,2.10,3.79,450,95,2,2
+1504,Olive Oil 500ml,Pantry,Artisan Foods LLC,5.60,9.99,190,60,2,4
+1505,Rice 5lb,Pantry,Harvest Wholesale,3.40,5.99,330,70,2,1
+1506,Truffle Oil 250ml,Pantry,Artisan Foods LLC,8.20,14.99,9,36,2,0
+1507,Canned Black Beans,Pantry,Harvest Wholesale,0.70,1.49,560,240,2,2
+1508,Breakfast Cereal 18oz,Pantry,Harvest Wholesale,2.80,4.99,600,40,3,6`;
+
+const SAMPLE_SUPPLIERS = {
+  "Valley Dairy Co":    {on_time:96, fill_rate:97, cost_change:5.8},
+  "Green Pantry Dist":  {on_time:81, fill_rate:86, cost_change:7.2},
+  "Artisan Foods LLC":  {on_time:74, fill_rate:83, cost_change:9.5},
+  "Sunrise Bakery":     {on_time:98, fill_rate:95, cost_change:3.1},
+  "Metro Beverage":     {on_time:92, fill_rate:94, cost_change:6.4},
+  "Crunch Snacks Inc":  {on_time:89, fill_rate:91, cost_change:4.0},
+  "CleanCo Supply":     {on_time:93, fill_rate:96, cost_change:2.5},
+  "Harvest Wholesale":  {on_time:95, fill_rate:98, cost_change:3.6}
+};
+
+// Target gross margin by category (fraction). Editable on the Pricing tab.
+const DEFAULT_TARGETS = {Dairy:.36, Bakery:.55, Beverages:.40, Snacks:.50, Household:.42, Pantry:.45};
+const FALLBACK_TARGET = .35;
+
+/* ---------------- storage (per-browser convenience) ---------------- */
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem("rs:"+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem("rs:"+k, JSON.stringify(v)); }catch(e){} }
+};
+
+let state = {
+  storeName: store.get("storeName", "Sample store"),
+  products: store.get("products", null) || parseCSV(SAMPLE_PRODUCTS),
+  suppliers: store.get("suppliers", null) || structuredClone(SAMPLE_SUPPLIERS),
+  targets: store.get("targets", null) || {...DEFAULT_TARGETS},
+  assortFilter: "all",
+  sort: {}
+};
+function save(){ store.set("products", state.products); store.set("suppliers", state.suppliers); store.set("targets", state.targets); store.set("storeName", state.storeName); }
+
+/* ---------------- CSV ---------------- */
+function splitCSVLine(line){
+  const out=[]; let cur="", q=false;
+  for (let i=0;i<line.length;i++){
+    const c=line[i];
+    if (q){ if (c==='"'){ if (line[i+1]==='"'){cur+='"';i++;} else q=false; } else cur+=c; }
+    else if (c==='"') q=true; else if (c===','){ out.push(cur); cur=""; } else cur+=c;
+  }
+  out.push(cur); return out.map(s=>s.trim());
+}
+function parseCSV(text){
+  const lines = text.replace(/\r/g,"").split("\n").filter(l=>l.trim());
+  if (!lines.length) throw new Error("The file is empty.");
+  const head = splitCSVLine(lines[0]).map(h=>h.toLowerCase().replace(/\s+/g,"_"));
+  const missing = CSV_COLUMNS.filter(c=>!head.includes(c) && c!=="shrink_units_90d" && c!=="facings");
+  if (missing.length) throw new Error("Missing columns: "+missing.join(", "));
+  const num = ["cost","price","units_90d","on_hand","facings","shrink_units_90d"];
+  return lines.slice(1).map((l,ix)=>{
+    const cells = splitCSVLine(l), o={};
+    head.forEach((h,i)=>o[h]=cells[i]??"");
+    num.forEach(k=>{ const v=parseFloat(String(o[k]??"").replace(/[$,]/g,"")); o[k]=isFinite(v)?v:0; });
+    if (!o.facings) o.facings = 1;
+    if (!o.sku) o.sku = "row"+(ix+2);
+    o.category = o.category || "Uncategorized";
+    o.supplier = o.supplier || "Unknown supplier";
+    return o;
+  }).filter(p=>p.name && p.price>0);
+}
+function toCSV(rows){
+  const esc=v=>{ v=String(v??""); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
+  return [CSV_COLUMNS.join(","), ...rows.map(r=>CSV_COLUMNS.map(c=>esc(r[c])).join(","))].join("\n");
+}
+
+/* ---------------- formatting ---------------- */
+const money = (v,d=0)=> (v<0?"-":"")+"$"+Math.abs(v).toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct = (v,d=0)=> (v*100).toFixed(d)+"%";
+const n0 = v=> Math.round(v).toLocaleString();
+const esc = s=> String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ANNUAL = 365/90;   // scale 90-day figures to a year
+const WEEKS = 90/7;
+
+/* ============================================================
+   Analysis engine
+   ============================================================ */
+function analyze(){
+  const P = state.products.map(p=>{
+    const revenue = p.price*p.units_90d;
+    const gp = (p.price-p.cost)*p.units_90d;
+    const margin = p.price ? (p.price-p.cost)/p.price : 0;
+    const weekly = p.units_90d/WEEKS;
+    const wos = weekly>0 ? p.on_hand/weekly : Infinity;
+    const shrinkCost = (p.shrink_units_90d||0)*p.cost;
+    const shrinkRate = (p.shrink_units_90d||0)/Math.max(1,(p.units_90d+(p.shrink_units_90d||0)));
+    return {...p, revenue, gp, margin, weekly, wos, shrinkCost, shrinkRate, invValue:p.on_hand*p.cost, gpFacing: gp/Math.max(1,p.facings)};
+  });
+
+  // ABC on gross profit contribution
+  const totalGP = P.reduce((s,p)=>s+Math.max(0,p.gp),0) || 1;
+  // A = items that make up the first 70% of profit, B = next 20%, C = last 10%
+  let cum = 0;
+  [...P].sort((a,b)=>b.gp-a.gp).forEach(p=>{
+    const before = cum/totalGP;
+    p.abc = before < .70 ? "A" : before < .90 ? "B" : "C";
+    cum += Math.max(0,p.gp);
+  });
+
+  // Category stats
+  const cats = {};
+  P.forEach(p=>{
+    const c = cats[p.category] ||= {name:p.category, revenue:0, gp:0, facings:0, skus:0, units:0, inv:0};
+    c.revenue+=p.revenue; c.gp+=p.gp; c.facings+=p.facings; c.skus++; c.units+=p.units_90d; c.inv+=p.invValue;
+  });
+  Object.values(cats).forEach(c=>{ c.margin = c.revenue? c.gp/c.revenue:0; c.gpFacing = c.gp/Math.max(1,c.facings); c.target = state.targets[c.name] ?? FALLBACK_TARGET; });
+
+  // Price role by unit velocity within category
+  Object.values(cats).forEach(c=>{
+    const items = P.filter(p=>p.category===c.name).sort((a,b)=>b.units_90d-a.units_90d);
+    items.forEach((p,i)=>{
+      const r = items.length>1 ? i/(items.length-1) : 0;
+      p.role = r<=.2 ? "Traffic driver" : r>=.65 ? "Niche" : "Core";
+    });
+  });
+
+  // Recommendations
+  P.forEach(p=>{
+    const c = cats[p.category];
+    const reasons=[]; let action="keep", value=0;
+    const excessUnits = Math.max(0, p.on_hand - p.weekly*6);   // keep ~6 weeks of cover
+    const excessCash = excessUnits*p.cost;
+
+    if (p.abc==="C" && (p.wos>20 || p.units_90d < 60) && p.gpFacing < c.gpFacing*.5){
+      action="drop";
+      reasons.push(`In the C group (last 10% of profit); earns ${money(p.gpFacing)} per facing vs ${money(c.gpFacing)} category average`);
+      if (isFinite(p.wos)) reasons.push(`${Math.round(p.wos)} weeks of stock on the shelf`);
+      // value: freed space conservatively earns 30% of the category average, plus half the stock cash released
+      value = Math.max(0, c.gpFacing*.3 - p.gpFacing)*p.facings*ANNUAL + p.invValue*.5;
+    } else if (p.role!=="Traffic driver" && p.margin < c.target-.05 && p.units_90d>=100 && suggestPrice(p,c).gpDelta>20){
+      action="reprice";
+      reasons.push(`Margin ${pct(p.margin)} is below the ${pct(c.target)} target for ${p.category}`);
+      reasons.push("Shoppers rarely compare this price — see Pricing");
+      value = suggestPrice(p,c).gpDelta;
+    } else if (p.abc==="A" && (p.wos<1.5 || p.gpFacing > c.gpFacing*1.8)){
+      action="expand";
+      if (p.wos<1.5) reasons.push(`Only ${p.wos.toFixed(1)} weeks of stock for a top seller — risk of empty shelf`);
+      if (p.gpFacing > c.gpFacing*1.8) reasons.push(`Earns ${money(p.gpFacing)} per facing, ${(p.gpFacing/c.gpFacing).toFixed(1)}× the category average`);
+      reasons.push("Add a facing or order deeper");
+      value = p.gp*ANNUAL*.08;
+    } else if (p.wos>12 && excessCash>40){
+      action="reduce";
+      reasons.push(`${Math.round(p.wos)} weeks of stock; ${money(excessCash)} of cash is sitting on the shelf`);
+      reasons.push(`Order less until it's down to ~6 weeks`);
+      value = excessCash;
+    } else {
+      reasons.push(p.abc==="A" ? "Top profit maker, healthy stock" : "Performing in line with its category");
+    }
+    p.action=action; p.reasons=reasons; p.value=Math.max(0,value);
+  });
+
+  // Suppliers
+  const sups = {};
+  P.forEach(p=>{
+    const s = sups[p.supplier] ||= {name:p.supplier, spend:0, gp:0, revenue:0, skus:0};
+    s.spend += p.cost*p.units_90d; s.gp+=p.gp; s.revenue+=p.revenue; s.skus++;
+  });
+  Object.values(sups).forEach(s=>{
+    const m = state.suppliers[s.name] || {};
+    s.on_time = m.on_time ?? null; s.fill_rate = m.fill_rate ?? null; s.cost_change = m.cost_change ?? null;
+    s.margin = s.revenue? s.gp/s.revenue : 0;
+    const parts=[];
+    if (s.on_time!=null) parts.push([s.on_time/100, .35]);
+    if (s.fill_rate!=null) parts.push([s.fill_rate/100, .35]);
+    if (s.cost_change!=null) parts.push([Math.max(0,1 - s.cost_change/12), .30]);
+    const w = parts.reduce((a,b)=>a+b[1],0);
+    s.score = w? Math.round(parts.reduce((a,b)=>a+b[0]*b[1],0)/w*100) : null;
+    s.annualSpend = s.spend*ANNUAL;
+    s.ask = s.cost_change!=null && s.cost_change>4 ? .03 : .015;
+    s.savings = s.annualSpend*s.ask;
+    s.tips = [];
+    if (s.cost_change!=null && s.cost_change>5) s.tips.push(`Costs up ${s.cost_change}% this year — ask for a price freeze or to spread the increase`);
+    if (s.on_time!=null && s.on_time<85) s.tips.push(`Only ${s.on_time}% on time — ask for a delivery credit or compare another supplier`);
+    if (s.fill_rate!=null && s.fill_rate<90) s.tips.push(`Fills ${s.fill_rate}% of orders — empty shelves cost you sales`);
+    if (s.annualSpend>20000) s.tips.push(`You spend ${money(s.annualSpend)}/yr here — ask for a volume discount`);
+    if (!s.tips.length) s.tips.push("Reliable partner — keep the relationship, check prices yearly");
+  });
+
+  return {P, cats, sups, totalGP};
+}
+
+function roundPrice(v){ // charm pricing: x.49 / x.99 / x.29 / x.79
+  const whole=Math.floor(v), f=v-whole;
+  const ends=[.29,.49,.79,.99]; for (const e of ends) if (f<=e) return +(whole+e).toFixed(2);
+  return +(whole+1.29).toFixed(2);
+}
+function suggestPrice(p,c){
+  const adj = p.role==="Traffic driver" ? -.07 : p.role==="Niche" ? .06 : 0;
+  const target = Math.min(.8, Math.max(.05, c.target+adj));
+  let price = roundPrice(p.cost/(1-target));
+  // Protect traffic drivers: never raise more than 5%; others cap at +15% / -10%
+  const upCap = p.role==="Traffic driver" ? 1.05 : 1.15;
+  if (price > p.price*upCap) price = roundPrice(p.price*upCap - .3);
+  if (price < p.price*.9) price = roundPrice(p.price*.9);
+  if (price <= p.cost) price = roundPrice(p.cost*1.1);
+  const elasticity = p.role==="Traffic driver" ? -1.8 : p.role==="Niche" ? -.7 : -1.1;
+  const newUnits = p.units_90d*Math.pow(price/p.price, elasticity);
+  const newGP = (price-p.cost)*newUnits;
+  return {price, target, newUnits, gpDelta:(newGP-p.gp)*ANNUAL, newMargin:(price-p.cost)/price};
+}
+
+/* ============================================================
+   Rendering
+   ============================================================ */
+const $ = id=>document.getElementById(id);
+const ACTION_LABEL = {expand:"Expand", keep:"Keep", reprice:"Fix price", reduce:"Order less", drop:"Drop"};
+const tag = a=>`<span class="tag t-${a}">${ACTION_LABEL[a]||a}</span>`;
+
+function sortable(id, rows, cols, defaultKey, defaultDir=-1){
+  const s = state.sort[id] ||= {key:defaultKey, dir:defaultDir};
+  const col = cols.find(c=>c.key===s.key);
+  const val = r=> col && col.sort ? col.sort(r) : r[s.key];
+  rows = [...rows].sort((a,b)=>{ const x=val(a), y=val(b); return (typeof x==="string"? x.localeCompare(y) : (x-y))*s.dir; });
+  const head = cols.map(c=>`<th class="${c.num?"num":""}" data-sort="${id}:${c.key}">${c.label}${s.key===c.key?(s.dir<0?" ▾":" ▴"):""}</th>`).join("");
+  const body = rows.map(r=>`<tr>${cols.map(c=>`<td class="${c.num?"num":""} ${c.cls||""}">${c.fmt?c.fmt(r):esc(r[c.key])}</td>`).join("")}</tr>`).join("");
+  return `<div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${body||`<tr><td colspan="${cols.length}" class="muted">Nothing here.</td></tr>`}</tbody></table></div>`;
+}
+
+function renderOverview(A){
+  const rev = A.P.reduce((s,p)=>s+p.revenue,0), gp=A.P.reduce((s,p)=>s+p.gp,0);
+  const inv = A.P.reduce((s,p)=>s+p.invValue,0);
+  const shrink = A.P.reduce((s,p)=>s+p.shrinkCost,0);
+  const priceOpp = A.P.filter(p=>p.action==="reprice").reduce((s,p)=>s+p.value,0);
+  const supOpp = Object.values(A.sups).reduce((s,x)=>s+x.savings,0);
+  const opps = [];
+  A.P.filter(p=>p.action!=="keep").forEach(p=>opps.push({amt:p.value, t:`${ACTION_LABEL[p.action]}: ${p.name}`, d:p.reasons.join(" · "), tab:p.action==="reprice"?"pricing":"assortment"}));
+  Object.values(A.sups).filter(s=>s.ask>=.03).forEach(s=>opps.push({amt:s.savings, t:`Negotiate with ${s.name}`, d:s.tips[0]+` — a ${pct(s.ask)} reduction saves about ${money(s.savings)}/yr`, tab:"suppliers"}));
+  A.P.filter(p=>p.shrinkRate>.04 && p.shrinkCost>15).forEach(p=>opps.push({amt:p.shrinkCost*ANNUAL*.5, t:`Cut losses on ${p.name}`, d:`${pct(p.shrinkRate,1)} of units are lost, spoiled or stolen (${money(p.shrinkCost*ANNUAL)}/yr)`, tab:"waste"}));
+  opps.sort((a,b)=>b.amt-a.amt);
+  const total = opps.reduce((s,o)=>s+o.amt,0);
+
+  $("tab-overview").innerHTML = `
+    <h1>Where your money is</h1>
+    <p class="sub">Based on the last 90 days of sales across ${A.P.length} products. Yearly figures are estimates.</p>
+    <div class="kpis">
+      <div class="card kpi"><div class="label">Sales (90 days)</div><div class="val">${money(rev)}</div><div class="note">${money(rev*ANNUAL)} a year</div></div>
+      <div class="card kpi"><div class="label">Gross margin</div><div class="val">${pct(gp/rev,1)}</div><div class="note">${money(gp)} profit before costs</div></div>
+      <div class="card kpi"><div class="label">Stock on shelves</div><div class="val">${money(inv)}</div><div class="note">at cost</div></div>
+      <div class="card kpi"><div class="label">Lost to shrink</div><div class="val">${money(shrink*ANNUAL)}</div><div class="note">per year, spoiled or missing</div></div>
+      <div class="card kpi hl"><div class="label">Opportunity found</div><div class="val">${money(total)}</div><div class="note">per year, ${opps.length} actions</div></div>
+    </div>
+    <h2>Top 8 things to do this month</h2>
+    <div class="card opps">
+      ${opps.slice(0,8).map(o=>`<div class="opp"><div class="amt">${money(o.amt)}</div><div><div class="t">${esc(o.t)}</div><div class="d">${esc(o.d)} · <a href="#" data-goto="${o.tab}">details</a></div></div></div>`).join("") || `<div class="muted">No major issues found.</div>`}
+    </div>
+    <div class="grid2" style="margin-top:16px">
+      <div class="card"><div class="label muted">Price fixes</div><div class="kpi"><div class="val pos">${money(priceOpp)}</div><div class="note">extra profit/yr from ${A.P.filter(p=>p.action==="reprice").length} prices</div></div></div>
+      <div class="card"><div class="label muted">Supplier talks</div><div class="kpi"><div class="val pos">${money(supOpp)}</div><div class="note">possible savings/yr across ${Object.keys(A.sups).length} suppliers</div></div></div>
+    </div>`;
+}
+
+function renderAssortment(A){
+  const counts = {all:A.P.length}; A.P.forEach(p=>counts[p.action]=(counts[p.action]||0)+1);
+  const f = state.assortFilter;
+  const rows = A.P.filter(p=>f==="all"||p.action===f);
+  $("tab-assortment").innerHTML = `
+    <h1>What to stock</h1>
+    <p class="sub">Each product is ranked A/B/C by how much profit it brings in (A = the top 70%), then checked against its shelf space and stock level.</p>
+    <div class="filters">${["all","expand","keep","reprice","reduce","drop"].map(k=>`<button data-filter="${k}" class="${f===k?"on":""}">${k==="all"?"All":ACTION_LABEL[k]} (${counts[k]||0})</button>`).join("")}</div>
+    ${sortable("assort", rows, [
+      {key:"name",label:"Product",fmt:p=>`<b>${esc(p.name)}</b><div class="muted" style="font-size:12px">${esc(p.category)} · ${esc(p.supplier)}</div>`},
+      {key:"action",label:"Do this",fmt:p=>tag(p.action)},
+      {key:"abc",label:"Rank",fmt:p=>`<span class="tag t-${p.abc}">${p.abc}</span>`},
+      {key:"gp",label:"Profit 90d",num:1,fmt:p=>money(p.gp)},
+      {key:"margin",label:"Margin",num:1,fmt:p=>pct(p.margin)},
+      {key:"gpFacing",label:"Profit / facing",num:1,fmt:p=>money(p.gpFacing)},
+      {key:"wos",label:"Weeks of stock",num:1,fmt:p=>isFinite(p.wos)?p.wos.toFixed(1):"no sales",sort:p=>isFinite(p.wos)?p.wos:9999},
+      {key:"value",label:"Worth /yr",num:1,fmt:p=>p.value?`<b class="pos">${money(p.value)}</b>`:"—"},
+      {key:"why",label:"Why",cls:"why",fmt:p=>esc(p.reasons.join(". ")),sort:p=>p.reasons[0]}
+    ], "value")}`;
+}
+
+function renderCategories(A){
+  const cats = Object.values(A.cats).sort((a,b)=>b.gp-a.gp);
+  const totGP = cats.reduce((s,c)=>s+c.gp,0)||1, totF = cats.reduce((s,c)=>s+c.facings,0)||1;
+  const max = Math.max(...cats.map(c=>Math.max(c.gp/totGP, c.facings/totF)));
+  const advice = cats.map(c=>{
+    const gs=c.gp/totGP, fs=c.facings/totF;
+    if (gs > fs*1.25) return `<li><b>${esc(c.name)}</b> earns ${pct(gs)} of profit on ${pct(fs)} of the shelf — give it more space.</li>`;
+    if (gs < fs*.75) return `<li><b>${esc(c.name)}</b> takes ${pct(fs)} of the shelf but earns ${pct(gs)} of profit — trim slow items here first.</li>`;
+    return "";
+  }).join("");
+  $("tab-categories").innerHTML = `
+    <h1>Categories</h1>
+    <p class="sub">Compare each category's share of profit with its share of shelf space. Space should follow profit.</p>
+    <div class="grid2">
+      <div class="card">
+        <div class="legend"><span><i style="background:var(--bar)"></i>Share of profit</span><span><i style="background:var(--muted);opacity:.45"></i>Share of shelf facings</span></div>
+        ${cats.map(c=>`<div class="barrow"><div>${esc(c.name)}</div><div class="bars"><div class="b1" style="width:${c.gp/totGP/max*100}%"></div><div class="b2" style="width:${c.facings/totF/max*100}%"></div></div><div class="num muted" style="text-align:right">${pct(c.gp/totGP)}</div></div>`).join("")}
+      </div>
+      <div class="card"><b>Space advice</b><ul>${advice||"<li>Space is roughly in line with profit across categories.</li>"}</ul></div>
+    </div>
+    <h2>Category detail</h2>
+    ${sortable("cats", cats, [
+      {key:"name",label:"Category"},
+      {key:"skus",label:"Products",num:1},
+      {key:"revenue",label:"Sales 90d",num:1,fmt:c=>money(c.revenue)},
+      {key:"gp",label:"Profit 90d",num:1,fmt:c=>money(c.gp)},
+      {key:"margin",label:"Margin",num:1,fmt:c=>pct(c.margin,1)},
+      {key:"target",label:"Target",num:1,fmt:c=>pct(c.target)},
+      {key:"gpFacing",label:"Profit / facing",num:1,fmt:c=>money(c.gpFacing)},
+      {key:"inv",label:"Stock at cost",num:1,fmt:c=>money(c.inv)}
+    ], "gp")}`;
+}
+
+function renderPricing(A){
+  const rows = A.P.map(p=>({...p, s:suggestPrice(p, A.cats[p.category])}));
+  // Only suggest changes expected to raise profit
+  const changed = rows.filter(r=>Math.abs(r.s.price-r.price)>=.05 && r.s.gpDelta>5);
+  const total = changed.reduce((s,r)=>s+r.s.gpDelta,0);
+  $("tab-pricing").innerHTML = `
+    <h1>Smarter prices</h1>
+    <p class="sub">Instead of one markup on everything: keep <b>traffic drivers</b> (the items shoppers compare) sharp, and earn more on <b>niche</b> items where price matters less. Estimates assume volume reacts to price.</p>
+    <div class="card" style="margin-bottom:16px">
+      <b>Target margin by category</b>
+      <div class="row" style="margin-top:8px">${Object.values(A.cats).map(c=>`<label>${esc(c.name)} <input type="number" min="5" max="80" step="1" value="${Math.round(c.target*100)}" data-target="${esc(c.name)}" style="width:64px">%</label>`).join("")}</div>
+    </div>
+    <div class="kpis" style="margin-bottom:16px">
+      <div class="card kpi hl"><div class="label">If you apply all changes</div><div class="val">${total>=0?"+":""}${money(total)}</div><div class="note">profit per year, ${changed.length} price changes</div></div>
+    </div>
+    ${sortable("pricing", changed, [
+      {key:"name",label:"Product",fmt:p=>`<b>${esc(p.name)}</b><div class="muted" style="font-size:12px">${esc(p.category)}</div>`},
+      {key:"role",label:"Role"},
+      {key:"cost",label:"Cost",num:1,fmt:p=>money(p.cost,2)},
+      {key:"price",label:"Now",num:1,fmt:p=>money(p.price,2)},
+      {key:"sp",label:"Suggested",num:1,fmt:p=>`<b>${money(p.s.price,2)}</b>`,sort:p=>p.s.price},
+      {key:"chg",label:"Change",num:1,fmt:p=>{const d=p.s.price/p.price-1;return `<span class="${d>0?"pos":"neg"}">${d>0?"+":""}${pct(d,1)}</span>`},sort:p=>p.s.price/p.price},
+      {key:"margin",label:"Margin now → new",num:1,fmt:p=>`${pct(p.margin)} → ${pct(p.s.newMargin)}`},
+      {key:"gd",label:"Profit /yr",num:1,fmt:p=>`<span class="${p.s.gpDelta>=0?"pos":"neg"}">${p.s.gpDelta>=0?"+":""}${money(p.s.gpDelta)}</span>`,sort:p=>p.s.gpDelta}
+    ], "gd")}`;
+}
+
+function renderSuppliers(A){
+  const sups = Object.values(A.sups);
+  const scoreCell = s=>{ if(s.score==null) return "—"; const c=s.score>=85?"good":s.score>=70?"warn":"bad"; return `<span class="score" style="background:var(--${c}-soft);color:var(--${c})">${s.score}</span>`; };
+  $("tab-suppliers").innerHTML = `
+    <h1>Better supplier deals</h1>
+    <p class="sub">Score = on-time delivery, how much of each order arrives, and how fast costs are rising. Edit the numbers to match your records.</p>
+    ${sortable("sups", sups, [
+      {key:"name",label:"Supplier",fmt:s=>`<b>${esc(s.name)}</b><div class="muted" style="font-size:12px">${s.skus} products</div>`},
+      {key:"score",label:"Score",num:1,fmt:scoreCell,sort:s=>s.score??-1},
+      {key:"annualSpend",label:"Spend /yr",num:1,fmt:s=>money(s.annualSpend)},
+      {key:"margin",label:"Your margin",num:1,fmt:s=>pct(s.margin)},
+      {key:"on_time",label:"On time %",num:1,fmt:s=>`<input type="number" value="${s.on_time??""}" data-sup="${esc(s.name)}" data-k="on_time" style="width:64px">`,sort:s=>s.on_time??-1},
+      {key:"fill_rate",label:"Fill rate %",num:1,fmt:s=>`<input type="number" value="${s.fill_rate??""}" data-sup="${esc(s.name)}" data-k="fill_rate" style="width:64px">`,sort:s=>s.fill_rate??-1},
+      {key:"cost_change",label:"Cost rise %/yr",num:1,fmt:s=>`<input type="number" step="0.1" value="${s.cost_change??""}" data-sup="${esc(s.name)}" data-k="cost_change" style="width:64px">`,sort:s=>s.cost_change??-1},
+      {key:"savings",label:"Ask for",num:1,fmt:s=>`${pct(s.ask,1)} = <b class="pos">${money(s.savings)}</b>`},
+      {key:"tips",label:"What to say",cls:"why",fmt:s=>esc(s.tips.join(". ")),sort:s=>s.tips[0]}
+    ], "savings")}`;
+}
+
+function renderWaste(A){
+  const slow = A.P.filter(p=>p.wos>12).map(p=>({...p, excess:Math.max(0,p.on_hand-p.weekly*6)*p.cost}));
+  const shrink = A.P.filter(p=>p.shrinkCost>0 && p.shrinkRate>.02);
+  const lowMargin = A.P.filter(p=>p.margin < A.cats[p.category].target-.12);
+  const tied = slow.reduce((s,p)=>s+p.excess,0), lost = shrink.reduce((s,p)=>s+p.shrinkCost*ANNUAL,0);
+  $("tab-waste").innerHTML = `
+    <h1>Wasted money</h1>
+    <p class="sub">Products that sell too slowly, go missing, or cost too much for what they earn.</p>
+    <div class="kpis">
+      <div class="card kpi"><div class="label">Cash stuck in slow stock</div><div class="val">${money(tied)}</div><div class="note">more than 6 weeks of cover</div></div>
+      <div class="card kpi"><div class="label">Shrink per year</div><div class="val">${money(lost)}</div><div class="note">${shrink.length} products over 2%</div></div>
+      <div class="card kpi"><div class="label">Margin squeezed</div><div class="val">${lowMargin.length}</div><div class="note">products 12+ pts under target</div></div>
+    </div>
+    <h2>Slow sellers</h2>
+    ${sortable("slow", slow, [
+      {key:"name",label:"Product"},{key:"category",label:"Category"},
+      {key:"units_90d",label:"Sold 90d",num:1,fmt:p=>n0(p.units_90d)},
+      {key:"on_hand",label:"On hand",num:1,fmt:p=>n0(p.on_hand)},
+      {key:"wos",label:"Weeks of stock",num:1,fmt:p=>isFinite(p.wos)?p.wos.toFixed(0):"no sales",sort:p=>isFinite(p.wos)?p.wos:9999},
+      {key:"excess",label:"Excess cash",num:1,fmt:p=>money(p.excess)}
+    ], "excess")}
+    <h2>Spoiled, damaged or missing</h2>
+    ${sortable("shrink", shrink, [
+      {key:"name",label:"Product"},{key:"category",label:"Category"},
+      {key:"shrink_units_90d",label:"Units lost 90d",num:1},
+      {key:"shrinkRate",label:"Shrink rate",num:1,fmt:p=>pct(p.shrinkRate,1)},
+      {key:"sc",label:"Cost /yr",num:1,fmt:p=>money(p.shrinkCost*ANNUAL),sort:p=>p.shrinkCost},
+      {key:"tip",label:"Try",cls:"why",fmt:p=>p.category==="Bakery"||p.category==="Dairy"?"Order smaller, more often; mark down near date":"Move closer to the till or check receiving counts",sort:p=>p.category}
+    ], "sc")}`;
+}
+
+function renderData(){
+  $("tab-data").innerHTML = `
+    <h1>Your data</h1>
+    <p class="sub">Load your products from a spreadsheet or point-of-sale export. Everything stays in this browser — nothing is uploaded.</p>
+    <div class="card">
+      <div class="row" style="margin-bottom:12px">
+        <label>Store name <input type="text" id="storeInput" value="${esc(state.storeName)}"></label>
+      </div>
+      <p class="muted" style="margin-top:0">Columns: <code>${CSV_COLUMNS.join(", ")}</code>. Sales and shrink are for the last 90 days. <code>facings</code> and <code>shrink_units_90d</code> are optional.</p>
+      <div class="row" style="margin-bottom:10px">
+        <label class="btn primary">Upload CSV<input type="file" id="fileIn" accept=".csv,text/csv" hidden></label>
+        <button class="btn" id="dlTemplate">Download template</button>
+        <button class="btn" id="dlCurrent">Export current data</button>
+        <button class="btn" id="resetSample">Reset to sample store</button>
+      </div>
+      <textarea id="csvBox" placeholder="…or paste CSV here"></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn primary" id="loadPaste">Load pasted data</button><span class="muted" id="dataMsg">${state.products.length} products loaded.</span></div>
+    </div>`;
+}
+
+function renderAll(){
+  $("storeName").textContent = state.storeName;
+  const A = analyze();
+  renderOverview(A); renderAssortment(A); renderCategories(A); renderPricing(A); renderSuppliers(A); renderWaste(A);
+  if (!$("csvBox")) renderData();
+  else $("dataMsg").textContent = `${state.products.length} products loaded.`;
+}
+
+/* ---------------- events ---------------- */
+function showTab(t){
+  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on", b.dataset.tab===t));
+  document.querySelectorAll("main > section").forEach(s=>s.classList.toggle("hidden", s.id!=="tab-"+t));
+  try{ sessionStorage.setItem("rs:tab", t); }catch(e){}
+  window.scrollTo(0,0);
+}
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("show"),2600); }
+// Hosted on claude.ai: saves go through the viewer's `downloads` capability.
+// Run locally (no window.claude): fall back to a normal browser download.
+const downloadsReady = (window.claude && typeof window.claude.use==="function") ? window.claude.use("downloads").catch(()=>null) : Promise.resolve(undefined);
+async function download(name, text){
+  const dl = await downloadsReady;
+  if (dl){
+    try{ await dl.save({filename:name, data:text}); toast("Saved "+name); }
+    catch(e){ if (e && e.code!=="declined") toast("Couldn't save the file here."); }
+    return;
+  }
+  if (dl===null){ toast("Downloads aren't available in this view."); return; }
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type:"text/csv"})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+function loadProducts(text){
+  try{
+    const rows = parseCSV(text);
+    if (!rows.length) throw new Error("No product rows found.");
+    state.products = rows;
+    rows.forEach(r=>{ state.suppliers[r.supplier] ||= {}; });
+    save(); renderAll(); toast(`Loaded ${rows.length} products.`);
+  }catch(e){ toast("Couldn't load: "+e.message); }
+}
+
+$("nav").addEventListener("click", e=>{ const b=e.target.closest("button"); if(b) showTab(b.dataset.tab); });
+document.addEventListener("click", e=>{
+  const g = e.target.closest("[data-goto]"); if (g){ e.preventDefault(); showTab(g.dataset.goto); return; }
+  const f = e.target.closest("[data-filter]"); if (f){ state.assortFilter=f.dataset.filter; renderAll(); return; }
+  const th = e.target.closest("th[data-sort]");
+  if (th){ const [id,key]=th.dataset.sort.split(":"); const s=state.sort[id]; if(s.key===key) s.dir*=-1; else {s.key=key; s.dir=-1;} renderAll(); return; }
+  if (e.target.id==="dlTemplate") download("retail-spark-template.csv", CSV_COLUMNS.join(",")+"\n1001,Example Product,Dairy,Example Supplier,2.00,3.49,500,60,2,5\n");
+  if (e.target.id==="dlCurrent") download("retail-spark-products.csv", toCSV(state.products));
+  if (e.target.id==="resetSample"){ state.products=parseCSV(SAMPLE_PRODUCTS); state.suppliers=structuredClone(SAMPLE_SUPPLIERS); state.targets={...DEFAULT_TARGETS}; state.storeName="Sample store"; $("storeInput").value=state.storeName; save(); renderAll(); toast("Sample store restored."); }
+  if (e.target.id==="loadPaste"){ const v=$("csvBox").value; if(v.trim()) loadProducts(v); }
+});
+document.addEventListener("change", e=>{
+  const t=e.target;
+  if (t.id==="fileIn" && t.files[0]){ t.files[0].text().then(loadProducts); t.value=""; }
+  if (t.dataset.target){ const v=parseFloat(t.value); if(isFinite(v)){ state.targets[t.dataset.target]=v/100; save(); renderAll(); } }
+  if (t.dataset.sup){ const s=state.suppliers[t.dataset.sup] ||= {}; const v=parseFloat(t.value); if(isFinite(v)) s[t.dataset.k]=v; else delete s[t.dataset.k]; save(); renderAll(); }
+  if (t.id==="storeInput"){ state.storeName=t.value.trim()||"My store"; save(); renderAll(); }
+});
+
+renderAll();
+try{ const t=sessionStorage.getItem("rs:tab"); if(t && $("tab-"+t)) showTab(t); }catch(e){}
+</script>
+</body>
+</html>
