@@ -150,18 +150,56 @@ nav.bottom button.on .ni{transform:scale(1.12)}
    Figures are per month. All data stays on this phone/browser.
    ============================================================ */
 
+// step = smallest price change that makes sense with the coins in use.
+// usd = rough units per 1 US dollar, ONLY used to turn the sample shop's prices into this money.
 const CURRENCIES = {
-  KES:{sym:"KSh", say:"shillings", step:5,   name:"Kenya — Shilling (KSh)"},
-  NGN:{sym:"₦",   say:"naira",     step:50,  name:"Nigeria — Naira (₦)"},
-  GHS:{sym:"GH₵", say:"cedis",     step:0.5, name:"Ghana — Cedi (GH₵)"},
-  UGX:{sym:"USh", say:"shillings", step:100, name:"Uganda — Shilling (USh)"},
-  TZS:{sym:"TSh", say:"shillings", step:100, name:"Tanzania — Shilling (TSh)"},
-  RWF:{sym:"RF",  say:"francs",    step:50,  name:"Rwanda — Franc (RF)"},
-  ETB:{sym:"Br",  say:"birr",      step:1,   name:"Ethiopia — Birr (Br)"},
-  ZAR:{sym:"R",   say:"rand",      step:1,   name:"South Africa — Rand (R)"},
-  ZMW:{sym:"K",   say:"kwacha",    step:1,   name:"Zambia — Kwacha (K)"},
-  XOF:{sym:"CFA", say:"francs",    step:25,  name:"West Africa — CFA franc"}
+  // West Africa
+  NGN:{region:"West Africa",     sym:"₦",    say:"naira",            step:50,  usd:1550, name:"Nigeria — Naira (₦)"},
+  GHS:{region:"West Africa",     sym:"GH₵",  say:"cedis",            step:0.5, usd:12,   name:"Ghana — Cedi (GH₵)"},
+  XOF:{region:"West Africa",     sym:"CFA",  say:"francs",           step:25,  usd:600,  name:"CFA franc (CFA) — Senegal, Côte d'Ivoire, Mali, Burkina Faso, Benin, Togo, Niger"},
+  SLE:{region:"West Africa",     sym:"Le",   say:"leones",           step:0.5, usd:23,   name:"Sierra Leone — Leone (Le)"},
+  LRD:{region:"West Africa",     sym:"L$",   say:"Liberian dollars", step:5,   usd:190,  name:"Liberia — Dollar (L$)"},
+  GMD:{region:"West Africa",     sym:"D",    say:"dalasi",           step:5,   usd:72,   name:"Gambia — Dalasi (D)"},
+  GNF:{region:"West Africa",     sym:"FG",   say:"Guinea francs",    step:500, usd:8600, name:"Guinea — Franc (FG)"},
+  // East Africa
+  KES:{region:"East Africa",     sym:"KSh",  say:"shillings",        step:5,   usd:129,  name:"Kenya — Shilling (KSh)"},
+  UGX:{region:"East Africa",     sym:"USh",  say:"shillings",        step:100, usd:3650, name:"Uganda — Shilling (USh)"},
+  TZS:{region:"East Africa",     sym:"TSh",  say:"shillings",        step:100, usd:2600, name:"Tanzania — Shilling (TSh)"},
+  RWF:{region:"East Africa",     sym:"RF",   say:"francs",           step:50,  usd:1420, name:"Rwanda — Franc (RF)"},
+  BIF:{region:"East Africa",     sym:"FBu",  say:"francs",           step:100, usd:2950, name:"Burundi — Franc (FBu)"},
+  ETB:{region:"East Africa",     sym:"Br",   say:"birr",             step:1,   usd:135,  name:"Ethiopia — Birr (Br)"},
+  // Central Africa
+  XAF:{region:"Central Africa",  sym:"FCFA", say:"francs",           step:25,  usd:600,  name:"CFA franc (FCFA) — Cameroon, Gabon, Congo, Chad, Central African Rep."},
+  CDF:{region:"Central Africa",  sym:"FC",   say:"Congolese francs", step:100, usd:2850, name:"DR Congo — Franc (FC)"},
+  AOA:{region:"Central Africa",  sym:"Kz",   say:"kwanza",           step:50,  usd:920,  name:"Angola — Kwanza (Kz)"},
+  // Southern Africa
+  ZAR:{region:"Southern Africa", sym:"R",    say:"rand",             step:1,   usd:18,   name:"South Africa — Rand (R)"},
+  ZMW:{region:"Southern Africa", sym:"K",    say:"kwacha",           step:1,   usd:25,   name:"Zambia — Kwacha (K)"},
+  MWK:{region:"Southern Africa", sym:"MK",   say:"kwacha",           step:50,  usd:1750, name:"Malawi — Kwacha (MK)"},
+  MZN:{region:"Southern Africa", sym:"MT",   say:"meticais",         step:5,   usd:64,   name:"Mozambique — Metical (MT)"},
+  BWP:{region:"Southern Africa", sym:"P",    say:"pula",             step:0.5, usd:13.5, name:"Botswana — Pula (P)"},
+  NAD:{region:"Southern Africa", sym:"N$",   say:"Namibian dollars", step:0.5, usd:18,   name:"Namibia — Dollar (N$)"},
+  MGA:{region:"Southern Africa", sym:"Ar",   say:"ariary",           step:100, usd:4500, name:"Madagascar — Ariary (Ar)"},
+  MUR:{region:"Southern Africa", sym:"Rs",   say:"rupees",           step:1,   usd:46,   name:"Mauritius — Rupee (Rs)"},
+  // North Africa
+  EGP:{region:"North Africa",    sym:"E£",   say:"Egyptian pounds",  step:0.5, usd:49,   name:"Egypt — Pound (E£)"},
+  MAD:{region:"North Africa",    sym:"DH",   say:"dirhams",          step:0.5, usd:9.5,  name:"Morocco — Dirham (DH)"},
+  DZD:{region:"North Africa",    sym:"DA",   say:"dinars",           step:5,   usd:132,  name:"Algeria — Dinar (DA)"},
+  TND:{region:"North Africa",    sym:"DT",   say:"dinars",           step:0.1, usd:3,    name:"Tunisia — Dinar (DT)"}
 };
+const SAMPLE_CURRENCY = "KES";   // the sample shop's prices are written in Kenyan shillings
+
+// Turn the sample shop's KSh prices into another money, roughly, so the demo looks right.
+function sampleIn(code){
+  const c = CURRENCIES[code], f = c.usd / CURRENCIES[SAMPLE_CURRENCY].usd;
+  const nice = c.step/5;
+  const r = v => Math.max(nice, +(Math.round(v*f/nice)*nice).toFixed(2));
+  return clone(SAMPLE_PRODUCTS).map(p=>{
+    const cost = r(p.cost); let price = r(p.price);
+    if (price <= cost) price = +(cost+nice).toFixed(2);
+    return {...p, cost, price};
+  });
+}
 
 // Product groups: normal profit target and whether the goods spoil quickly.
 const GROUPS = {
@@ -238,12 +276,17 @@ const state = {
   editing: null,
   pickedIcon: null
 };
-function save(){ ["shopName","currency","products","suppliers"].forEach(k=>store.set(k,state[k])); }
+if (!CURRENCIES[state.currency]) state.currency = SAMPLE_CURRENCY;
+// Still showing the sample shop? (Then changing money also converts the sample prices.)
+state.isSample = store.get("isSample", null) ?? state.products.every(p=>/^s\d+$/.test(p.id));
+function save(){ ["shopName","currency","products","suppliers","isSample"].forEach(k=>store.set(k,state[k])); }
 
 /* ---------------- money & words ---------------- */
 const cur = () => CURRENCIES[state.currency] || CURRENCIES.KES;
 function money(v){
-  const c=cur(), d=c.step<1?2:0;
+  // Cents only for small amounts that need them (e.g. R 0.60), never on big totals.
+  const c=cur(), a=Math.abs(v), cents=Math.round(a*100)%100!==0;
+  const d = a<1000 && (c.step<1 || cents) ? 2 : 0;
   return (v<0?"-":"")+c.sym+" "+Math.abs(v).toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
 }
 const n0 = v => Math.round(v).toLocaleString();
@@ -404,6 +447,7 @@ function renderHome(A){
   $("tab-home").innerHTML = `
     <div class="spread"><div><h1>Your shop this month</h1></div>${canSpeak?`<button class="btn small" data-say="${esc(listenAll)}">🔊 Listen</button>`:""}</div>
     <p class="sub">Simple advice to make more money.</p>
+    <button class="chip" data-goto="shop" data-focus="curInput" style="margin-bottom:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis">💱 Money: ${esc(cur().sym)} · ${esc(cur().name.split(" — ")[0].split(" (")[0])} · Change</button>
     <div class="stats">
       <div class="stat"><div class="ic">💰</div><div class="lb">Money from sales</div><div class="vl">${money(t.sales)}</div></div>
       <div class="stat good"><div class="ic">📈</div><div class="lb">Your profit</div><div class="vl">${money(t.profit)}</div></div>
@@ -545,8 +589,11 @@ function renderShop(){
     <h1>My shop</h1>
     <div class="card">
       <div class="field"><label for="shopInput">Shop name</label><input id="shopInput" type="text" value="${esc(state.shopName)}"></div>
-      <div class="field" style="margin-bottom:0"><label for="curInput">Money</label><select id="curInput">${Object.entries(CURRENCIES).map(([k,c])=>`<option value="${k}" ${k===state.currency?"selected":""}>${esc(c.name)}</option>`).join("")}</select>
-      <div class="hint">The sample shop uses Kenyan shillings. Change this when you enter your own products.</div></div>
+      <div class="field" style="margin-bottom:0"><label for="curInput">💱 Your money</label><select id="curInput">${
+        [...new Set(Object.values(CURRENCIES).map(c=>c.region))].map(region=>`<optgroup label="${esc(region)}">${
+          Object.entries(CURRENCIES).filter(([,c])=>c.region===region).map(([k,c])=>`<option value="${k}" ${k===state.currency?"selected":""}>${esc(c.name)}</option>`).join("")
+        }</optgroup>`).join("")}</select>
+      <div class="hint">${state.isSample ? "The sample shop's prices change to your money (roughly)." : "Changing this only changes the money sign. Your prices stay the same."}</div></div>
     </div>
     <button class="btn primary wide" data-act="newProduct" style="margin-bottom:12px">➕ Add a product</button>
     <div class="card plist">
@@ -639,14 +686,18 @@ function saveProduct(){
   if (state.editing==="new"){ p.id="p"+Date.now(); state.products.push(p); }
   else { const i=state.products.findIndex(x=>x.id===state.editing); if (i>=0) state.products[i]={...state.products[i], ...p}; }
   state.suppliers[p.supplier] ||= {};
-  state.editing=null; state.pickedIcon=null; save(); renderAll(); toast("Saved ✔");
+  state.isSample=false; state.editing=null; state.pickedIcon=null; save(); renderAll(); toast("Saved ✔");
 }
 
 $("nav").addEventListener("click", e=>{ const b=e.target.closest("button"); if (b) showTab(b.dataset.tab); });
 document.addEventListener("click", e=>{
   const el = e.target.closest("button,[data-goto]"); if (!el) return;
   if (el.dataset.say!==undefined){ say(el.dataset.say); return; }
-  if (el.dataset.goto){ showTab(el.dataset.goto); return; }
+  if (el.dataset.goto){
+    showTab(el.dataset.goto);
+    if (el.dataset.focus){ const f=$(el.dataset.focus); if (f){ f.scrollIntoView({block:"center"}); f.focus(); } }
+    return;
+  }
   if (el.dataset.filter){ state.filter=el.dataset.filter; renderAll(); return; }
   if (el.dataset.apply){
     const p=state.products.find(x=>x.id===el.dataset.apply); if (!p) return;
@@ -660,27 +711,32 @@ document.addEventListener("click", e=>{
     case "cancelEdit": state.editing=null; state.pickedIcon=null; renderShop(); break;
     case "saveProduct": saveProduct(); break;
     case "deleteProduct":
-      if (confirm("Remove this product?")){ state.products=state.products.filter(x=>x.id!==state.editing); state.editing=null; save(); renderAll(); toast("Removed"); }
+      if (confirm("Remove this product?")){ state.products=state.products.filter(x=>x.id!==state.editing); state.isSample=false; state.editing=null; save(); renderAll(); toast("Removed"); }
       break;
     case "template": download("sell-surplus-template.csv", CSV_COLUMNS.join(",")+"\nMaize flour 2kg,🌽,Food staples,Town Wholesaler,160,180,300,25,0\n"); break;
     case "export": download("sell-surplus-products.csv", toCSV(state.products)); break;
     case "sample":
       if (confirm("Show the sample shop? Your own products will be replaced.")){
-        state.products=clone(SAMPLE_PRODUCTS); state.suppliers=clone(SAMPLE_SUPPLIERS); state.currency="KES"; state.shopName="Mama Amina's Shop"; save(); renderAll(); toast("Sample shop is back");
+        state.products=sampleIn(state.currency); state.suppliers=clone(SAMPLE_SUPPLIERS); state.isSample=true; state.shopName="Mama Amina's Shop"; save(); renderAll(); toast("Sample shop is back");
       } break;
     case "clearAll":
-      if (confirm("Remove ALL products? This cannot be undone.")){ state.products=[]; state.suppliers={}; save(); renderAll(); toast("All products removed"); }
+      if (confirm("Remove ALL products? This cannot be undone.")){ state.products=[]; state.suppliers={}; state.isSample=false; save(); renderAll(); toast("All products removed"); }
       break;
   }
 });
 document.addEventListener("change", e=>{
   const t=e.target;
   if (t.id==="shopInput"){ state.shopName=t.value.trim()||"My shop"; save(); renderAll(); }
-  if (t.id==="curInput"){ state.currency=t.value; save(); renderAll(); toast("Money changed to "+cur().sym); }
+  if (t.id==="curInput"){
+    state.currency=t.value;
+    if (state.isSample){ state.products=sampleIn(state.currency); toast("Sample prices are now in "+cur().sym); }
+    else toast("Money sign is now "+cur().sym+". Your prices did not change.");
+    save(); renderAll();
+  }
   if (t.id==="fileIn" && t.files[0]){
     t.files[0].text().then(txt=>{
       try{ const rows=parseCSV(txt); if(!rows.length) throw new Error("no products found");
-        state.products=rows; rows.forEach(r=>state.suppliers[r.supplier] ||= {}); save(); renderAll(); toast(`Loaded ${rows.length} products ✔`);
+        state.products=rows; state.isSample=false; rows.forEach(r=>state.suppliers[r.supplier] ||= {}); save(); renderAll(); toast(`Loaded ${rows.length} products ✔`);
       }catch(err){ toast("Could not load: "+err.message); }
     }); t.value="";
   }
