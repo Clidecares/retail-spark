@@ -134,11 +134,38 @@ nav.bottom button.on .ni{transform:scale(1.12)}
 .ocr-status.work{color:var(--info)} .ocr-status.done{color:var(--good)} .ocr-status.fail{color:var(--bad)}
 .field input.filled,.field select.filled{border-color:var(--warn);background:var(--warn-soft)}
 .empty{text-align:center;color:var(--muted);padding:24px 8px}
+/* ---- login ---- */
+body.locked header, body.locked main, body.locked nav.bottom{display:none}
+body.locked{padding-bottom:0}
+#auth{display:none;min-height:100vh;min-height:100dvh;background:var(--brand);color:var(--brand-ink)}
+body.locked #auth{display:block}
+.auth-in{max-width:440px;margin:0 auto;padding:28px 16px 32px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.auth-logo{font-size:56px;line-height:1}
+.auth-name{font-size:30px;font-weight:800;margin-top:6px;letter-spacing:-.4px}
+.auth-tag{opacity:.9;margin-top:4px}
+.auth-card{background:var(--panel);color:var(--ink);border-radius:20px;padding:20px 16px;margin-top:22px;width:100%;text-align:left}
+.auth-card h2{margin:0 0 6px;font-size:21px}
+.auth-card .btn{width:100%;margin-top:10px;min-height:56px;font-size:18px}
+.auth-step{color:var(--muted);font-size:15px;font-weight:700;margin-bottom:4px}
+.pin-dots{display:flex;justify-content:center;gap:16px;margin:18px 0 8px}
+.pin-dots span{width:20px;height:20px;border-radius:50%;border:3px solid var(--brand);background:transparent}
+.pin-dots span.on{background:var(--brand)}
+.pin-msg{min-height:24px;text-align:center;font-weight:700;color:var(--bad)}
+.pin-msg.ok{color:var(--good)}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.keypad button{min-height:64px;border-radius:16px;border:2px solid var(--line);background:var(--bg);font-size:28px;font-weight:800;cursor:pointer;color:var(--ink)}
+.keypad button:active{background:var(--brand-soft)}
+.keypad button.ghost{background:transparent;border-color:transparent;font-size:24px}
+.shake{animation:shake .35s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+.linkbtn{background:none;border:0;color:var(--info);font-weight:700;cursor:pointer;min-height:44px;padding:6px;text-decoration:underline}
+.lockbtn{margin-left:8px;min-width:44px;min-height:44px;border-radius:12px;border:2px solid rgba(255,255,255,.5);background:transparent;color:var(--brand-ink);font-size:20px;cursor:pointer;flex:none}
 .empty .big{font-size:44px}
 </style>
 </head>
-<body>
-<header><div class="head"><div class="logo">🛒 Sell Surplus</div><div class="shop" id="shopName"></div></div></header>
+<body class="locked">
+<section id="auth" aria-live="polite"></section>
+<header><div class="head"><div class="logo">🛒 Sell Surplus</div><div class="shop" id="shopName"></div><button class="lockbtn hidden" id="lockBtn" aria-label="Log out" title="Log out">🔒</button></div></header>
 <main>
   <section id="tab-home"></section>
   <section id="tab-stock" class="hidden"></section>
@@ -447,6 +474,20 @@ const $ = id => document.getElementById(id);
 const badge = a => `<span class="badge ${ACTIONS[a].cls}">${ACTIONS[a].icon} ${ACTIONS[a].label}</span>`;
 
 function renderHome(A){
+  if (!A.P.length){
+    const hello = auth.account ? `Welcome, ${auth.account.owner}!` : "Welcome!";
+    $("tab-home").innerHTML = `
+      <h1>${esc(hello)} 👋</h1>
+      <p class="sub">Your shop is ready. Add the things you sell, and we will give you advice.</p>
+      <div class="card empty">
+        <div class="big">📦</div>
+        <div style="font-weight:700;font-size:18px;color:var(--ink);margin:6px 0">No products yet</div>
+        <div>Tip: use 📷 to take a photo of each product. We fill in the details for you.</div>
+        <button class="btn primary wide" data-act="newProductHome" style="margin-top:14px">➕ Add my first product</button>
+      </div>
+      <button class="chip" data-goto="shop" data-focus="curInput" style="max-width:100%">💱 Money: ${esc(cur().sym)} · ${esc(cur().name.split(" — ")[0].split(" (")[0])} · Change</button>`;
+    return;
+  }
   const t = A.totals;
   const todos = A.P.filter(p=>p.action!=="ok").map(p=>({
     iconHtml:pic(p), title:`${ACTIONS[p.action].label}: ${p.name}`, text:p.msg,
@@ -614,8 +655,18 @@ function renderShop(){
     $("tab-shop").innerHTML = productForm(p);
     return;
   }
+  const acct = auth.account;
   $("tab-shop").innerHTML = `
     <h1>My shop</h1>
+    ${acct ? `<div class="card spread">
+        <div><div style="font-weight:700;font-size:18px">👤 ${esc(acct.owner)}</div>${acct.phone?`<div class="muted" style="font-size:15px">📞 ${esc(acct.phone)}</div>`:""}</div>
+        <button class="btn small" data-act="logout">🔒 Log out</button>
+      </div>`
+    : `<div class="card">
+        <div style="font-weight:700">👀 You are trying the sample shop.</div>
+        <div class="muted" style="font-size:15px;margin-top:4px">Create your own shop with a PIN so only you can open it.</div>
+        <button class="btn primary wide" data-act="createShop" style="margin-top:10px">🏪 Create my shop</button>
+      </div>`}
     <div class="card">
       <div class="field"><label for="shopInput">Shop name</label><input id="shopInput" type="text" value="${esc(state.shopName)}"></div>
       <div class="field" style="margin-bottom:0"><label for="curInput">💱 Your money</label><select id="curInput">${
@@ -899,6 +950,9 @@ document.addEventListener("click", e=>{
   if (el.dataset.edit){ state.editing=el.dataset.edit; state.pickedIcon=null; state.pickedPhoto=undefined; renderShop(); window.scrollTo(0,0); return; }
   if (el.dataset.icon){ state.pickedIcon=el.dataset.icon; document.querySelectorAll(".emojis button").forEach(b=>b.classList.toggle("on", b===el)); return; }
   switch (el.dataset.act){
+    case "logout": logout(); break;
+    case "createShop": showAuth("create"); break;
+    case "newProductHome": showTab("shop"); state.editing="new"; state.pickedIcon=null; state.pickedPhoto=undefined; renderShop(); window.scrollTo(0,0); break;
     case "newProduct": state.editing="new"; state.pickedIcon=null; state.pickedPhoto=undefined; renderShop(); window.scrollTo(0,0); break;
     case "cancelEdit": state.editing=null; state.pickedIcon=null; state.pickedPhoto=undefined; renderShop(); break;
     case "removePhoto": {
@@ -941,8 +995,171 @@ document.addEventListener("change", e=>{
   }
 });
 
-renderAll();
-try{ const t=sessionStorage.getItem("ss:tab"); if (t && $("tab-"+t)) showTab(t); }catch(e){}
+/* ============================================================
+   Login: the owner creates the shop with a 4-number PIN, then
+   unlocks the app with it. Everything stays on this phone; the
+   PIN is stored only as a salted SHA-256 hash.
+   ============================================================ */
+const auth = {
+  account: store.get("auth", null),      // {owner, phone, salt, hash}
+  demo: store.get("demo", false),         // trying the sample shop without an account
+  screen: null, pin: "", first: "", draft: {owner:"", shop:"", phone:""},
+  fails: 0, waitUntil: 0
+};
+const isUnlocked = () => { try{ return sessionStorage.getItem("ss:unlocked")==="1"; }catch(e){ return false; } };
+const setUnlocked = v => { try{ v ? sessionStorage.setItem("ss:unlocked","1") : sessionStorage.removeItem("ss:unlocked"); }catch(e){} };
+const randHex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b=>b.toString(16).padStart(2,"0")).join("");
+async function hashPin(pin, salt){
+  const data = new TextEncoder().encode(salt+":"+pin);
+  if (crypto.subtle){ const buf = await crypto.subtle.digest("SHA-256", data); return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join(""); }
+  let h = 2166136261; for (const b of data){ h ^= b; h = Math.imul(h, 16777619); } return "f"+(h>>>0).toString(16);   // fallback without secure context
+}
+
+function openApp(){
+  document.body.classList.remove("locked");
+  $("auth").innerHTML = "";
+  $("lockBtn").classList.toggle("hidden", !auth.account);
+  renderAll();
+  try{ const t=sessionStorage.getItem("ss:tab"); showTab(t && $("tab-"+t) ? t : "home"); }catch(e){ showTab("home"); }
+}
+function showAuth(screen){
+  auth.screen = screen; auth.pin = "";
+  document.body.classList.add("locked");
+  if (canSpeak) speechSynthesis.cancel();
+  renderAuth(); window.scrollTo(0,0);
+}
+function gate(){
+  if (auth.account && !isUnlocked()) showAuth("login");
+  else if (!auth.account && !auth.demo) showAuth("welcome");
+  else openApp();
+}
+
+const keypad = () => `<div class="keypad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button type="button" data-key="${n}">${n}</button>`).join("")}<button type="button" class="ghost" data-key="speak" aria-label="Read aloud">${canSpeak?"🔊":""}</button><button type="button" data-key="0">0</button><button type="button" class="ghost" data-key="back" aria-label="Delete">⌫</button></div>`;
+const dots = () => `<div class="pin-dots" id="pinDots">${[0,1,2,3].map(i=>`<span class="${i<auth.pin.length?"on":""}"></span>`).join("")}</div>`;
+const SAY = {
+  welcome: "Welcome to Sell Surplus. Tap Create my shop to start, or try the sample shop.",
+  create: "Write your name and your shop's name. Then tap Next.",
+  pin1: "Choose 4 numbers for your PIN. Remember them. You will use them to open the app.",
+  pin2: "Tap the same 4 numbers again.",
+  login: "Tap your 4 number PIN to open your shop."
+};
+
+function renderAuth(msg="", ok=false){
+  const a = auth, acct = a.account;
+  const head = `<div class="auth-logo">🛒</div><div class="auth-name">Sell Surplus</div><div class="auth-tag">More profit from your shop</div>`;
+  let body = "";
+  if (a.screen==="welcome"){
+    body = `<div class="auth-card">
+      <h2>Welcome! 👋</h2>
+      <p class="muted" style="margin:0">Simple advice to help your shop make more money.</p>
+      <button class="btn primary" data-auth="toCreate">🏪 Create my shop</button>
+      <button class="btn" data-auth="demo">👀 Try the sample shop</button>
+      ${canSpeak?`<button class="btn" data-auth="speak">🔊 Listen</button>`:""}
+    </div>`;
+  } else if (a.screen==="create"){
+    const d = a.draft;
+    body = `<div class="auth-card">
+      <div class="auth-step">Step 1 of 2</div>
+      <h2>🏪 Create my shop</h2>
+      <div class="field"><label for="a-owner">Your name</label><input id="a-owner" type="text" autocomplete="name" value="${esc(d.owner)}" placeholder="e.g. Amina"></div>
+      <div class="field"><label for="a-shop">Shop name</label><input id="a-shop" type="text" value="${esc(d.shop)}" placeholder="e.g. Amina's Shop"></div>
+      <div class="field"><label for="a-phone">Phone number (if you want)</label><input id="a-phone" type="tel" inputmode="tel" autocomplete="tel" value="${esc(d.phone)}" placeholder="e.g. 0712 345 678"></div>
+      <div class="pin-msg">${esc(msg)}</div>
+      <button class="btn primary" data-auth="toPin">Next →</button>
+      <button class="btn" data-auth="back">← Back</button>
+    </div>`;
+  } else if (a.screen==="pin1" || a.screen==="pin2" || a.screen==="login"){
+    const title = a.screen==="pin1" ? "🔢 Choose a 4-number PIN" : a.screen==="pin2" ? "🔁 Tap the same PIN again" : `Welcome back${acct&&acct.owner?", "+esc(acct.owner):""}! 👋`;
+    const sub = a.screen==="login" ? `${esc(state.shopName)} · Tap your PIN` : "You will use it to open the app. Don't tell other people.";
+    body = `<div class="auth-card" id="pinCard">
+      ${a.screen!=="login"?`<div class="auth-step">Step 2 of 2</div>`:""}
+      <h2 style="text-align:center">${title}</h2>
+      <p class="muted" style="margin:0;text-align:center">${sub}</p>
+      ${dots()}
+      <div class="pin-msg ${ok?"ok":""}" id="pinMsg">${esc(msg)}</div>
+      ${keypad()}
+      <div style="text-align:center;margin-top:8px">${
+        a.screen==="login" ? `<button class="linkbtn" data-auth="forgot">Forgot PIN?</button>` : `<button class="linkbtn" data-auth="toCreate">← Back</button>`
+      }</div>
+    </div>`;
+  }
+  $("auth").innerHTML = `<div class="auth-in">${head}${body}</div>`;
+}
+
+async function pinComplete(){
+  const a = auth, pin = a.pin;
+  if (a.screen==="pin1"){ a.first = pin; a.screen="pin2"; a.pin=""; renderAuth(); return; }
+  if (a.screen==="pin2"){
+    if (pin !== a.first){ a.first=""; a.screen="pin1"; a.pin=""; renderAuth("The PINs were not the same. Choose again."); shakePin(); say("The PINs were not the same. Choose again."); return; }
+    const salt = randHex(16);
+    a.account = {owner:a.draft.owner, phone:a.draft.phone, salt, hash: await hashPin(pin, salt)};
+    store.set("auth", a.account); store.set("demo", false); a.demo=false;
+    state.shopName = a.draft.shop;
+    if (state.isSample){ state.products=[]; state.suppliers={}; state.isSample=false; }   // a new shop starts empty
+    save(); setUnlocked(true); a.first=""; a.pin="";
+    openApp(); toast(`Welcome, ${a.account.owner}! ✔`);
+    say(`Welcome ${a.account.owner}. Your shop is ready. Add your first product.`);
+    return;
+  }
+  if (a.screen==="login"){
+    if (Date.now() < a.waitUntil){ a.pin=""; renderAuth(`Too many tries. Wait ${Math.ceil((a.waitUntil-Date.now())/1000)} seconds.`); return; }
+    const good = await hashPin(pin, a.account.salt) === a.account.hash;
+    if (good){ a.fails=0; a.pin=""; setUnlocked(true); openApp(); return; }
+    a.fails++; a.pin="";
+    if (a.fails>=5){ a.waitUntil = Date.now()+30000; a.fails=0; renderAuth("Too many tries. Wait 30 seconds."); }
+    else renderAuth("Wrong PIN. Try again.");
+    shakePin(); say("Wrong PIN. Try again.");
+  }
+}
+function shakePin(){ const c=$("pinCard"); if (c){ c.classList.remove("shake"); void c.offsetWidth; c.classList.add("shake"); } }
+function logout(){ setUnlocked(false); state.editing=null; showAuth(auth.account ? "login" : "welcome"); }
+
+$("auth").addEventListener("click", e=>{
+  const b = e.target.closest("button"); if (!b) return;
+  const a = auth;
+  if (b.dataset.key){
+    const k = b.dataset.key;
+    if (k==="speak"){ say(SAY[a.screen]||""); return; }
+    if (k==="back"){ a.pin=a.pin.slice(0,-1); }
+    else if (a.pin.length<4){ a.pin+=k; }
+    const d=$("pinDots"); if (d) d.innerHTML=[0,1,2,3].map(i=>`<span class="${i<a.pin.length?"on":""}"></span>`).join("");
+    const m=$("pinMsg"); if (m && k!=="back") m.textContent="";
+    if (a.pin.length===4) setTimeout(pinComplete, 120);
+    return;
+  }
+  switch (b.dataset.auth){
+    case "speak": say(SAY[a.screen]||""); break;
+    case "demo":
+      a.demo=true; store.set("demo", true);
+      if (!state.products.length){ state.products=sampleIn(state.currency); state.suppliers=clone(SAMPLE_SUPPLIERS); state.isSample=true; save(); }
+      openApp(); break;
+    case "toCreate": a.draft.shop = a.draft.shop || (state.isSample ? "" : state.shopName); showAuth("create"); break;
+    case "back": showAuth(a.account ? "login" : "welcome"); break;
+    case "toPin": {
+      const owner=$("a-owner").value.trim(), shop=$("a-shop").value.trim(), phone=$("a-phone").value.trim();
+      a.draft = {owner, shop, phone};
+      if (!owner){ renderAuth("Please write your name."); $("a-owner").focus(); return; }
+      if (!shop){ renderAuth("Please write your shop's name."); $("a-shop").focus(); return; }
+      showAuth("pin1"); break;
+    }
+    case "forgot":
+      if (confirm("To make a new PIN, all products saved on this phone will be removed. Continue?")){
+        Object.keys(localStorage).filter(k=>k.startsWith("ss:")).forEach(k=>localStorage.removeItem(k));
+        try{ sessionStorage.clear(); }catch(e){}
+        location.reload();
+      }
+      break;
+  }
+});
+// Typing on a keyboard also works for the PIN
+document.addEventListener("keydown", e=>{
+  if (!document.body.classList.contains("locked") || !$("pinDots")) return;
+  if (/^[0-9]$/.test(e.key) && auth.pin.length<4){ e.preventDefault(); $("auth").querySelector(`[data-key="${e.key}"]`)?.click(); }
+  else if (e.key==="Backspace"){ e.preventDefault(); $("auth").querySelector(`[data-key="back"]`)?.click(); }
+});
+$("lockBtn").addEventListener("click", logout);
+
+gate();
 </script>
 </body>
 </html>

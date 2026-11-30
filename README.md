@@ -7,6 +7,8 @@ A simple phone app for small shops in Africa. It tells the owner, in plain words
 - where goods are **spoiled or lost**
 - what to **ask suppliers**
 
+**Login:** the first time, the owner creates their shop (name, shop name, optional phone) and chooses a 4-number PIN. After that the app opens with a big number pad. The PIN is kept only as a salted SHA-256 hash on the phone; 5 wrong tries means a 30-second wait. "Try the sample shop" opens a demo without a PIN. This is a lock for one phone, not an online account.
+
 To add a product, owners can **take a photo** of the product, price tag or supplier receipt. The app reads it (OCR) and fills in the name, price, type and picture for them to check. On GitHub Pages this uses [Tesseract.js](https://github.com/naptha/tesseract.js) in the browser; on claude.ai it asks Claude to read the photo.
 
 Every piece of advice has a 🔊 button that reads it aloud. Owners add products with a simple form (no spreadsheet needed), and can pick their country's money from 28 African currencies, grouped by region (₦ naira, GH₵ cedi, CFA franc, KSh, USh, TSh, R rand, E£ and more). While the sample shop is showing, its prices convert roughly to the chosen money.
