@@ -122,6 +122,17 @@ nav.bottom button.on{color:var(--brand)}
 nav.bottom button.on .ni{transform:scale(1.12)}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center;z-index:20}
 .toast.show{opacity:1}
+.em img,.big img{width:44px;height:44px;border-radius:10px;object-fit:cover;display:block;margin:0 auto}
+.plist .pi .em img{width:38px;height:38px}
+.photo-box{border:2px dashed var(--line);border-radius:16px;padding:14px;margin-bottom:16px;background:var(--bg)}
+.photo-box .pb-title{font-weight:700;margin-bottom:4px}
+.photo-box .pb-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.photo-box .pb-btns .btn{width:100%;padding:10px 8px}
+.photo-prev{display:flex;align-items:center;gap:12px;margin-top:12px}
+.photo-prev img{width:72px;height:72px;border-radius:12px;object-fit:cover;border:1px solid var(--line)}
+.ocr-status{margin-top:10px;font-weight:700}
+.ocr-status.work{color:var(--info)} .ocr-status.done{color:var(--good)} .ocr-status.fail{color:var(--bad)}
+.field input.filled,.field select.filled{border-color:var(--warn);background:var(--warn-soft)}
 .empty{text-align:center;color:var(--muted);padding:24px 8px}
 .empty .big{font-size:44px}
 </style>
@@ -264,7 +275,7 @@ const SAMPLE_SUPPLIERS = {
 /* ---------------- storage (this phone only) ---------------- */
 const store = {
   get(k,d){ try{ const v=localStorage.getItem("ss:"+k); return v?JSON.parse(v):d; }catch(e){ return d; } },
-  set(k,v){ try{ localStorage.setItem("ss:"+k, JSON.stringify(v)); }catch(e){} }
+  set(k,v){ try{ localStorage.setItem("ss:"+k, JSON.stringify(v)); return true; }catch(e){ return false; } }
 };
 const clone = o => JSON.parse(JSON.stringify(o));
 const state = {
@@ -279,7 +290,7 @@ const state = {
 if (!CURRENCIES[state.currency]) state.currency = SAMPLE_CURRENCY;
 // Still showing the sample shop? (Then changing money also converts the sample prices.)
 state.isSample = store.get("isSample", null) ?? state.products.every(p=>/^s\d+$/.test(p.id));
-function save(){ ["shopName","currency","products","suppliers","isSample"].forEach(k=>store.set(k,state[k])); }
+function save(){ return ["shopName","currency","products","suppliers","isSample"].map(k=>store.set(k,state[k])).every(Boolean); }
 
 /* ---------------- money & words ---------------- */
 const cur = () => CURRENCIES[state.currency] || CURRENCIES.KES;
@@ -313,6 +324,11 @@ function say(text){
   if (!canSpeak) return;
   try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(spoken(text)); u.rate=.9; speechSynthesis.speak(u); }catch(e){}
 }
+// A product's picture: its own photo if it has one, otherwise its emoji.
+const PHOTO_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+const pic = p => (typeof p.photo==="string" && PHOTO_RE.test(p.photo))
+  ? `<img src="${p.photo}" alt="">`
+  : esc(p.icon || (GROUPS[p.group]||{}).icon || "📦");
 const sayBtn = text => canSpeak ? `<button class="say" data-say="${esc(text)}" aria-label="Read aloud" title="Read aloud">🔊</button>` : "";
 
 /* ============================================================
@@ -433,12 +449,12 @@ const badge = a => `<span class="badge ${ACTIONS[a].cls}">${ACTIONS[a].icon} ${A
 function renderHome(A){
   const t = A.totals;
   const todos = A.P.filter(p=>p.action!=="ok").map(p=>({
-    icon:p.icon, title:`${ACTIONS[p.action].label}: ${p.name}`, text:p.msg,
+    iconHtml:pic(p), title:`${ACTIONS[p.action].label}: ${p.name}`, text:p.msg,
     gain: p.action==="less"||p.action==="stop" ? `${money(p.value)} back in your pocket` : `+ ${money(p.value)} a month`,
     value:p.value, go:p.action==="price"?"prices":"stock"
   }));
   Object.values(A.S).filter(s=>s.light==="r").forEach(s=>todos.push({
-    icon:"🚚", title:`Talk to ${s.name}`, text:s.tips[0], gain:`save up to ${money(s.save)} a month`, value:s.save, go:"suppliers"
+    iconHtml:"🚚", title:`Talk to ${s.name}`, text:s.tips[0], gain:`save up to ${money(s.save)} a month`, value:s.save, go:"suppliers"
   }));
   todos.sort((a,b)=>b.value-a.value);
   const top = todos.slice(0,5);
@@ -458,7 +474,7 @@ function renderHome(A){
     ${top.length ? top.map((x,i)=>`
       <div class="card">
         <div class="todo">
-          <div class="big">${esc(x.icon)}</div>
+          <div class="big">${x.iconHtml}</div>
           <div class="body">
             <div class="t">${i+1}. ${esc(x.title)}</div>
             <div class="d">${esc(x.text)}</div>
@@ -486,7 +502,7 @@ function renderStock(A){
     ${rows.map(p=>`
       <div class="card">
         <div class="prod">
-          <div class="em">${esc(p.icon||p.g.icon)}</div>
+          <div class="em">${pic(p)}</div>
           <div style="flex:1;min-width:0">
             <div class="spread"><div class="nm">${esc(p.name)}</div>${badge(p.action)}</div>
             <div class="msg">${esc(p.msg)}</div>
@@ -517,7 +533,7 @@ function renderPrices(A){
       const text = `${p.name}. Sell it for ${money(p.suggest.price)} instead of ${money(p.price)}. You will make about ${money(p.suggest.gain)} more profit a month.`;
       return `<div class="card">
         <div class="prod">
-          <div class="em">${esc(p.icon||p.g.icon)}</div>
+          <div class="em">${pic(p)}</div>
           <div style="flex:1;min-width:0">
             <div class="nm">${esc(p.name)}</div>
             <div class="price-arrow"><span class="old">${money(p.price)}</span><span>→</span><span class="new">${money(p.suggest.price)}</span></div>
@@ -556,11 +572,24 @@ function productForm(p){
   const isNew = !p;
   p = p || {name:"", icon:"", group:"Food staples", supplier:"", cost:"", price:"", sold_month:"", in_stock:"", lost_month:0};
   const icon = state.pickedIcon || p.icon || (GROUPS[p.group]||{}).icon || "📦";
+  // pickedPhoto: undefined = not touched, null = removed, string = new photo
+  const rawPhoto = state.pickedPhoto !== undefined ? state.pickedPhoto : p.photo;
+  const photo = (typeof rawPhoto==="string" && PHOTO_RE.test(rawPhoto)) ? rawPhoto : null;
   const supNames = [...new Set(state.products.map(x=>x.supplier).filter(Boolean))];
   const num = (id,label,val,hint) => `<div class="field"><label for="${id}">${label}</label><input id="${id}" type="number" inputmode="decimal" min="0" step="any" value="${esc(val)}">${hint?`<div class="hint">${hint}</div>`:""}</div>`;
   return `
     <div class="card">
       <h2 style="margin-top:0">${isNew?"➕ Add a product":"✏️ Change product"}</h2>
+      <div class="photo-box">
+        <div class="pb-title">📷 Use a photo (easy way)</div>
+        <div class="muted" style="font-size:15px">Take a photo of the product, its price tag or the supplier's receipt. We read it and fill in the boxes for you.</div>
+        <div class="pb-btns">
+          <label class="btn primary">📷 Take photo<input type="file" id="photoCam" accept="image/*" capture="environment" hidden></label>
+          <label class="btn">🖼️ Choose photo<input type="file" id="photoPick" accept="image/*" hidden></label>
+        </div>
+        ${photo ? `<div class="photo-prev"><img src="${photo}" alt="Product photo"><div><div class="muted" style="font-size:15px">This photo is the product's picture.</div><button class="btn small" type="button" data-act="removePhoto" style="margin-top:6px">✖ Remove photo</button></div></div>` : ""}
+        <div class="ocr-status" id="ocrStatus" role="status"></div>
+      </div>
       <div class="field"><label for="f-name">Product name</label><input id="f-name" type="text" value="${esc(p.name)}" placeholder="e.g. Maize flour 2kg" autocomplete="off"></div>
       <div class="field"><label>Picture</label><div class="emojis">${EMOJIS.map(e=>`<button type="button" class="${e===icon?"on":""}" data-icon="${e}">${e}</button>`).join("")}</div></div>
       <div class="field"><label for="f-group">Type of product</label><select id="f-group">${Object.keys(GROUPS).map(g=>`<option ${g===p.group?"selected":""}>${esc(g)}</option>`).join("")}</select></div>
@@ -600,7 +629,7 @@ function renderShop(){
       <div class="spread"><b>My products (${state.products.length})</b></div>
       ${state.products.map(p=>`
         <div class="pi">
-          <div class="em">${esc(p.icon||(GROUPS[p.group]||{}).icon||"📦")}</div>
+          <div class="em">${pic(p)}</div>
           <div style="flex:1;min-width:0"><div class="nm">${esc(p.name)}</div><div class="mt">Buy ${money(p.cost)} · Sell ${money(p.price)} · ${n0(p.sold_month)} a month</div></div>
           <button class="btn small" data-edit="${esc(p.id)}">✏️ Change</button>
         </div>`).join("") || `<div class="empty">No products yet. Tap “Add a product”.</div>`}
@@ -664,6 +693,164 @@ async function download(name, text){
   const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type:"text/csv"})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 
+/* ---------------- read a product photo (OCR) ----------------
+   On claude.ai the page can ask Claude to read the photo (best results).
+   Anywhere else (e.g. GitHub Pages) it uses Tesseract.js in the browser. */
+const TESSERACT_SRC = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+const ICON_WORDS = [
+  [/maize|unga|corn|ugali|sadza|nshima|posho/i,"🌽","Food staples"], [/wheat|flour|atta|semolina|semovita/i,"🌾","Food staples"],
+  [/rice/i,"🍚","Food staples"], [/sugar/i,"🥄","Food staples"], [/salt/i,"🧂","Food staples"],
+  [/oil|cooking fat|kimbo|palm/i,"🛢️","Food staples"], [/tea|chai/i,"🍵","Food staples"], [/coffee|nescaf/i,"🍵","Food staples"],
+  [/tomato paste|paste|tin|canned/i,"🥫","Food staples"], [/cube|seasoning|stock|maggi|royco/i,"🍲","Food staples"],
+  [/noodle|indomie|spaghetti|pasta|macaroni/i,"🍜","Food staples"], [/bean|lentil|garri|gari|cassava|yam|beans/i,"🥣","Food staples"],
+  [/bread|loaf/i,"🍞","Fresh food"], [/milk|yoghurt|yogurt|mala|lala/i,"🥛","Fresh food"], [/egg/i,"🥚","Fresh food"],
+  [/mandazi|puff|chin chin|doughnut|bun/i,"🍩","Fresh food"], [/tomato/i,"🍅","Fresh food"], [/onion/i,"🧅","Fresh food"],
+  [/potato/i,"🥔","Fresh food"], [/banana|plantain|matoke/i,"🍌","Fresh food"], [/fish|omena|dagaa|kapenta|sardine/i,"🐟","Fresh food"],
+  [/chicken|meat|beef/i,"🍗","Fresh food"],
+  [/juice/i,"🧃","Drinks"], [/water/i,"💧","Drinks"], [/soda|cola|fanta|sprite|malt|energy|drink/i,"🥤","Drinks"],
+  [/biscuit|cookie|cracker/i,"🍪","Snacks"], [/groundnut|peanut|nut/i,"🥜","Snacks"], [/sweet|candy|chocolate|gum/i,"🍬","Snacks"],
+  [/powder|detergent|omo|ariel|sunlight|washing/i,"🧺","Household"], [/soap|bar soap/i,"🧼","Household"], [/candle/i,"🕯️","Household"],
+  [/batter/i,"🔋","Household"], [/paraffin|kerosene/i,"⛽","Household"], [/charcoal|gas|match/i,"🔥","Household"],
+  [/tooth/i,"🪥","Personal care"], [/lotion|jelly|cream|vaseline|oil for hair|hair/i,"🧴","Personal care"],
+  [/pad|always|sanitary/i,"🌸","Personal care"], [/diaper|nappy|pampers|huggies/i,"👶","Personal care"], [/tissue|toilet/i,"🧻","Household"],
+  [/airtime|scratch|bundle|recharge/i,"📱","Airtime & services"]
+];
+function guessKind(text){
+  for (const [re,icon,group] of ICON_WORDS) if (re.test(text)) return {icon, group};
+  return null;
+}
+let tesseractLoading = null;
+function loadTesseract(){
+  if (window.Tesseract) return Promise.resolve(window.Tesseract);
+  return tesseractLoading ||= new Promise((ok,fail)=>{
+    const s=document.createElement("script"); s.src=TESSERACT_SRC; s.async=true;
+    s.onload=()=>window.Tesseract?ok(window.Tesseract):fail(new Error("no Tesseract"));
+    s.onerror=()=>{ tesseractLoading=null; fail(new Error("could not download the reader")); };
+    document.head.appendChild(s);
+  });
+}
+async function loadImage(file){
+  const url = URL.createObjectURL(file);
+  try{
+    return await new Promise((ok,fail)=>{ const img=new Image(); img.onload=()=>ok(img); img.onerror=()=>fail(new Error("bad image")); img.src=url; });
+  } finally{ setTimeout(()=>URL.revokeObjectURL(url), 5000); }
+}
+function scaled(img, max){
+  const s = Math.min(1, max/Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement("canvas");
+  c.width = Math.round(img.naturalWidth*s); c.height = Math.round(img.naturalHeight*s);
+  c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+  return c;
+}
+function thumbOf(img){            // small square picture to keep with the product (~5 KB)
+  const size=96, c=document.createElement("canvas"); c.width=c.height=size;
+  const w=img.naturalWidth, h=img.naturalHeight, side=Math.min(w,h);
+  c.getContext("2d").drawImage(img,(w-side)/2,(h-side)/2,side,side,0,0,size,size);
+  return c.toDataURL("image/jpeg",.72);
+}
+const toBlob = (canvas,type="image/jpeg",q=.85) => new Promise(r=>canvas.toBlob(r,type,q));
+function ocrStatus(text, kind){ const el=$("ocrStatus"); if (el){ el.textContent=text; el.className="ocr-status "+(kind||""); } }
+
+// Pull a product name, size and price out of plain OCR text.
+function parseText(data){
+  const text = data.text || "";
+  const sizeM = text.match(/(\d+(?:[.,]\d+)?)\s?(kg|kgs|g|gm|grams?|ml|l|ltr|litres?|liters?|pcs|pieces|pack)\b/i);
+  const size = sizeM ? (sizeM[1].replace(",", ".")+sizeM[2].toLowerCase().replace(/^(ltr|litres?|liters?)$/,"L").replace(/^l$/,"L").replace(/^(gm|grams?)$/,"g").replace(/^kgs$/,"kg")) : "";
+  // A price: a money sign before the number, or Kenyan style "180/="
+  const syms = ["₦","N","NGN","KSh","Kshs","Ksh","Sh","Shs","GH₵","GHS","GHC","₵","R","CFA","FCFA","F","USh","TSh","RF","Br","K","MK","E£","LE","DH","DA","DT","Le","Ar","Rs","Price","RRP"].map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"));
+  const priceRe = new RegExp(`(?:^|[^A-Za-z])(?:${syms.join("|")})\\s*[:.]?\\s*(\\d{1,3}(?:[,\\s]\\d{3})+|\\d+(?:\\.\\d{1,2})?)|(\\d{1,3}(?:,\\d{3})+|\\d+)\\s*\\/=`,"i");
+  const pm = text.match(priceRe);
+  const price = pm ? parseFloat((pm[1]||pm[2]).replace(/[,\s]/g,"")) : null;
+  // Name: the biggest clear words on the photo (usually the brand and product)
+  const junk = /ingredient|net\s?w|www|http|best before|expiry|exp\b|mfg|batch|barcode|made in|manufactured|distributed|nutrition|storage|keep|kcal/i;
+  const lines = (data.lines||[]).map(l=>({t:(l.text||"").replace(/[^A-Za-zÀ-ÿ0-9&' -]/g," ").replace(/\s+/g," ").trim(), h:(l.bbox?l.bbox.y1-l.bbox.y0:0), y:(l.bbox?l.bbox.y0:0), c:l.confidence||0}))
+    .filter(l=>l.c>=55 && (l.t.match(/[A-Za-zÀ-ÿ]/g)||[]).length>=3 && !junk.test(l.t) && !priceRe.test(l.t));
+  let name = "";
+  if (lines.length){
+    const maxH = Math.max(...lines.map(l=>l.h));
+    name = lines.filter(l=>l.h>=maxH*.7).sort((a,b)=>a.y-b.y).slice(0,2).map(l=>l.t).join(" ");
+  } else {
+    name = (text.split("\n").map(s=>s.trim()).find(s=>(s.match(/[A-Za-z]/g)||[]).length>=3 && !junk.test(s)) || "");
+  }
+  name = name.toLowerCase().replace(/\b[a-zà-ÿ]/g,c=>c.toUpperCase()).slice(0,40).trim();
+  if (size && name && !name.toLowerCase().includes(size.toLowerCase())) name += " " + size;
+  return {name, sell_price: price, buy_price: null, quantity: null, kind: guessKind(text)};
+}
+
+async function readWithClaude(img){
+  if (!(window.claude && typeof window.claude.use==="function")) return null;
+  const sample = await window.claude.use("sample").catch(()=>null);
+  if (!sample) return null;
+  const lim = await sample.limits().catch(()=>null);
+  if (!lim || !lim.images) return null;
+  const blob = await toBlob(scaled(img, 1568));
+  const groups = Object.keys(GROUPS), icons = EMOJIS;
+  ocrStatus("⏳ Claude is reading the photo…", "work");
+  const r = await sample.json(
+    `A small shop owner in Africa took this photo to add a product to their stock list. ` +
+    `It may show a product package, a shelf price tag, or a supplier receipt. Money is ${cur().name}. ` +
+    `Reply with JSON only: {"name": short product name with its size, like "Maize flour 2kg" ("" if you cannot read it), ` +
+    `"sell_price": number or null (a shelf price, price tag or recommended retail price), ` +
+    `"buy_price": number or null (the price for ONE unit paid to the supplier, e.g. from a receipt line), ` +
+    `"quantity": number or null (how many units were bought, from a receipt), ` +
+    `"group": one of ${JSON.stringify(groups)}, "icon": one of ${JSON.stringify(icons)}}. ` +
+    `Never invent numbers that are not visible in the photo.`,
+    {images:[blob], modelTier:"quick"}
+  );
+  if (!r || typeof r!=="object") return null;
+  const num = v => (typeof v==="number" && isFinite(v) && v>0) ? v : null;
+  return {
+    name: typeof r.name==="string" ? r.name.slice(0,60) : "",
+    sell_price: num(r.sell_price), buy_price: num(r.buy_price), quantity: num(r.quantity),
+    kind: (GROUPS[r.group] && EMOJIS.includes(r.icon)) ? {group:r.group, icon:r.icon} : guessKind(String(r.name||""))
+  };
+}
+
+async function readWithTesseract(img){
+  ocrStatus("⏳ Getting the reader ready (first time needs internet)…", "work");
+  const T = await loadTesseract();
+  const canvas = scaled(img, 1600);
+  const res = await T.recognize(canvas, "eng", {logger: m=>{
+    if (m.status==="recognizing text") ocrStatus(`⏳ Reading the photo… ${Math.round((m.progress||0)*100)}%`, "work");
+  }});
+  return parseText(res.data);
+}
+
+async function handlePhoto(file){
+  if (!file) return;
+  let img;
+  try{ img = await loadImage(file); }
+  catch(e){ ocrStatus("❌ This photo type cannot be opened. Try another photo.", "fail"); return; }
+  state.pickedPhoto = thumbOf(img);
+  // Re-draw the form so the new picture shows, keeping what was already typed
+  const keep = ["f-name","f-group","f-cost","f-price","f-sold","f-stock","f-lost","f-sup"].map(id=>[id,$(id)?.value]);
+  renderShop(); keep.forEach(([id,v])=>{ if ($(id) && v!=null) $(id).value=v; });
+  ocrStatus("⏳ Reading the photo…", "work");
+  let r = null;
+  try{ r = await readWithClaude(img); }catch(e){ r = null; }
+  if (!r){
+    try{ r = await readWithTesseract(img); }
+    catch(e){ ocrStatus("❌ Could not read the photo here. The photo is saved as the picture — please type the details.", "fail"); return; }
+  }
+  if (!$("f-name")) return;            // the person left the form
+  const filled = [];
+  const put = (id, v) => { const el=$(id); if (!el || v==null || v==="") return; if (el.value && el.value!=="0" && id!=="f-name") return; el.value=v; el.classList.add("filled"); filled.push(id); };
+  if (r.name && !$("f-name").value.trim()){ $("f-name").value=r.name; $("f-name").classList.add("filled"); filled.push("f-name"); }
+  put("f-price", r.sell_price);
+  put("f-cost", r.buy_price);
+  put("f-stock", r.quantity);
+  if (r.kind){
+    const g=$("f-group"); if (g){ g.value=r.kind.group; g.classList.add("filled"); }
+    if (!state.pickedIcon){ state.pickedIcon=r.kind.icon; document.querySelectorAll(".emojis button").forEach(b=>b.classList.toggle("on", b.dataset.icon===r.kind.icon)); }
+  }
+  if (filled.length){
+    ocrStatus("✅ We filled the yellow boxes. Please check them, then fill the rest.", "done");
+    say("We filled the yellow boxes. Please check them.");
+  } else {
+    ocrStatus("🤔 We could not read words from this photo. The photo is saved as the picture — please type the details.", "fail");
+  }
+}
+
 /* ---------------- actions ---------------- */
 function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("show"),2600); }
 function showTab(t){
@@ -681,12 +868,17 @@ function saveProduct(){
   if (!(price>0)){ toast("Please write the selling price."); $("f-price").focus(); return; }
   if (isNaN(cost)){ toast("Please write the buying price."); $("f-cost").focus(); return; }
   const group = val("f-group");
-  const p = {name, group, icon: state.pickedIcon || (state.editing!=="new" && state.products.find(x=>x.id===state.editing)?.icon) || GROUPS[group].icon,
+  const old = state.editing!=="new" ? state.products.find(x=>x.id===state.editing) : null;
+  const photo = state.pickedPhoto !== undefined ? state.pickedPhoto : (old?.photo || null);
+  const p = {name, group, photo, icon: state.pickedIcon || old?.icon || GROUPS[group].icon,
     supplier: val("f-sup") || "Unknown supplier", cost, price, sold_month: isNaN(sold)?0:sold, in_stock: isNaN(stock)?0:stock, lost_month: isNaN(lost)?0:lost};
   if (state.editing==="new"){ p.id="p"+Date.now(); state.products.push(p); }
   else { const i=state.products.findIndex(x=>x.id===state.editing); if (i>=0) state.products[i]={...state.products[i], ...p}; }
   state.suppliers[p.supplier] ||= {};
-  state.isSample=false; state.editing=null; state.pickedIcon=null; save(); renderAll(); toast("Saved ✔");
+  if (!p.photo) delete p.photo;
+  state.isSample=false; state.editing=null; state.pickedIcon=null; state.pickedPhoto=undefined;
+  if (save()===false){ toast("Phone storage is full. Remove some product photos."); renderAll(); return; }
+  renderAll(); toast("Saved ✔");
 }
 
 $("nav").addEventListener("click", e=>{ const b=e.target.closest("button"); if (b) showTab(b.dataset.tab); });
@@ -704,11 +896,16 @@ document.addEventListener("click", e=>{
     p.price=+el.dataset.price; save(); renderAll(); toast(`${p.name}: new price ${money(p.price)} ✔`); return;
   }
   if (el.dataset.sup){ const s = state.suppliers[el.dataset.sup] ||= {}; s[el.dataset.q]=el.dataset.v; save(); renderAll(); return; }
-  if (el.dataset.edit){ state.editing=el.dataset.edit; state.pickedIcon=null; renderShop(); window.scrollTo(0,0); return; }
+  if (el.dataset.edit){ state.editing=el.dataset.edit; state.pickedIcon=null; state.pickedPhoto=undefined; renderShop(); window.scrollTo(0,0); return; }
   if (el.dataset.icon){ state.pickedIcon=el.dataset.icon; document.querySelectorAll(".emojis button").forEach(b=>b.classList.toggle("on", b===el)); return; }
   switch (el.dataset.act){
-    case "newProduct": state.editing="new"; state.pickedIcon=null; renderShop(); window.scrollTo(0,0); break;
-    case "cancelEdit": state.editing=null; state.pickedIcon=null; renderShop(); break;
+    case "newProduct": state.editing="new"; state.pickedIcon=null; state.pickedPhoto=undefined; renderShop(); window.scrollTo(0,0); break;
+    case "cancelEdit": state.editing=null; state.pickedIcon=null; state.pickedPhoto=undefined; renderShop(); break;
+    case "removePhoto": {
+      const keep = ["f-name","f-group","f-cost","f-price","f-sold","f-stock","f-lost","f-sup"].map(id=>[id,$(id)?.value]);
+      state.pickedPhoto=null; renderShop(); keep.forEach(([id,v])=>{ if ($(id) && v!=null) $(id).value=v; });
+      break;
+    }
     case "saveProduct": saveProduct(); break;
     case "deleteProduct":
       if (confirm("Remove this product?")){ state.products=state.products.filter(x=>x.id!==state.editing); state.isSample=false; state.editing=null; save(); renderAll(); toast("Removed"); }
@@ -726,6 +923,8 @@ document.addEventListener("click", e=>{
 });
 document.addEventListener("change", e=>{
   const t=e.target;
+  if ((t.id==="photoCam" || t.id==="photoPick") && t.files && t.files[0]){ const f=t.files[0]; t.value=""; handlePhoto(f); return; }
+  if (t.classList && t.classList.contains("filled")) t.classList.remove("filled");
   if (t.id==="shopInput"){ state.shopName=t.value.trim()||"My shop"; save(); renderAll(); }
   if (t.id==="curInput"){
     state.currency=t.value;
