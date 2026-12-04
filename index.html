@@ -304,6 +304,33 @@ body.sheet-open .sheet,body.sheet-open .sheet-bg{display:block}
 .pub-shop{color:#fff;font-size:32px}
 .pub-btns .call{background:#fff;color:var(--deep)}
 .pub-btns .wa{background:var(--cta);color:var(--cta-ink)}
+/* country picker (top right) */
+/* Flag font so flags also show on computers that draw flag emoji as letters (e.g. Windows) */
+@font-face{font-family:"Twemoji Country Flags";unicode-range:U+1F1E6-1F1FF,U+1F3F4,U+E0062-E007F;src:url("https://cdn.jsdelivr.net/npm/country-flag-emoji-polyfill@0.1.8/dist/TwemojiCountryFlags.woff2") format("woff2");font-display:swap}
+.flag{font-family:"Twemoji Country Flags","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.iconbtn{margin-inline-start:auto;width:40px;height:40px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);display:grid;place-items:center;cursor:pointer;flex:none}
+.iconbtn svg{width:18px;height:18px}
+.country{display:inline-flex;align-items:center;gap:6px;min-height:40px;max-width:150px;padding:4px 10px 4px 8px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);font:600 14px var(--sans);cursor:pointer;flex:none}
+.country .flag{font-size:20px;line-height:1}
+.country .cty-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.country .chev{width:14px;height:14px;flex:none;opacity:.7}
+.auth-top .country{margin-inline-start:auto}
+.cty-bg{position:fixed;inset:0;background:rgba(10,20,15,.45);z-index:40;display:none}
+.csheet{z-index:41;max-height:86vh;overflow:auto}
+body.cty-open .csheet,body.cty-open .cty-bg{display:block}
+.cty-region{font:700 12.5px var(--sans);text-transform:uppercase;letter-spacing:.09em;color:var(--brand);margin:14px 2px 6px}
+.cty-row{width:100%;display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);margin-bottom:6px;cursor:pointer;text-align:start}
+.cty-row.on{border-color:var(--cta);background:var(--brand-soft)}
+.cty-row .flag{font-size:28px;line-height:1;flex:none}
+.cty-row .nm{font-weight:700}
+.cty-row .sub2{color:var(--muted);font-size:13.5px}
+.cty-row .cur{margin-inline-start:auto;color:var(--muted);font-weight:700;font-size:14px;white-space:nowrap}
+.cty-row .tick{color:var(--brand);font-weight:800}
+/* right-to-left languages (Arabic) */
+[dir="rtl"] .price-arrow span:nth-child(2){transform:scaleX(-1)}
+[dir="rtl"] .auth-in{text-align:right}
+[dir="rtl"] .sheet .opt{text-align:right}
+@media (max-width:380px){ .logo{font-size:17px} .country{max-width:118px} }
 </style>
 </head>
 <body class="locked">
@@ -311,7 +338,9 @@ body.sheet-open .sheet,body.sheet-open .sheet-bg{display:block}
 <section id="public"></section>
 <header><div class="head">
   <div class="logo"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.2 10.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6.2"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></svg></span>Sell Surplus</div>
-  <button class="shop" data-goto="shop" aria-label="My shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M10 20v-5h4v5"/></svg><span id="shopName"></span></button>
+  <button class="iconbtn" data-goto="shop" data-t-aria="My shop" aria-label="My shop" title="My shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M10 20v-5h4v5"/></svg></button>
+  <button class="country" data-act="pickCountry" data-t-aria="Choose your country" aria-label="Choose your country"><span class="flag cty-flag"></span><span class="cty-name"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+  <span id="shopName" class="hidden"></span>
   <button class="lockbtn hidden" id="lockBtn" aria-label="Log out" title="Log out">🔒</button>
 </div></header>
 <main>
@@ -322,23 +351,38 @@ body.sheet-open .sheet,body.sheet-open .sheet-bg{display:block}
   <section id="tab-shop" class="hidden"></section>
 </main>
 <nav class="bottom" aria-label="Main"><div class="in" id="nav">
-  <button data-tab="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg>Home</button>
-  <button data-tab="stock"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></svg>Stock</button>
-  <button class="fab" data-act="openSheet" aria-label="Add: count stock, goods arrived or new product"><span class="fabc"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>Add</button>
-  <button data-tab="prices"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="8" cy="8" r="1.5"/></svg>Prices</button>
-  <button data-tab="suppliers"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h12v10H2z"/><path d="M14 9h4l4 4v3h-8"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg>Suppliers</button>
+  <button data-tab="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg><span data-t="Home">Home</span></button>
+  <button data-tab="stock"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></svg><span data-t="Stock">Stock</span></button>
+  <button class="fab" data-act="openSheet" data-t-aria="Add" aria-label="Add"><span class="fabc"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span data-t="Add">Add</span></button>
+  <button data-tab="prices"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="8" cy="8" r="1.5"/></svg><span data-t="Prices">Prices</span></button>
+  <button data-tab="suppliers"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h12v10H2z"/><path d="M14 9h4l4 4v3h-8"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg><span data-t="Suppliers">Suppliers</span></button>
 </div></nav>
 <div class="sheet-bg" data-act="closeSheet"></div>
 <div class="sheet" role="dialog" aria-label="Add">
   <div class="grab"></div>
-  <h2>What do you want to do?</h2>
-  <button class="opt" data-act="startCount"><span class="oi">🔢</span><span><b>Count my stock</b><span>Once a week: what is on the shelf now</span></span></button>
-  <button class="opt" data-act="startDelivery"><span class="oi">🧾</span><span><b>Goods arrived</b><span>Take a photo of the supplier's receipt</span></span></button>
-  <button class="opt" data-act="newProductHome"><span class="oi">➕</span><span><b>Add a new product</b><span>Use a photo or type the details</span></span></button>
-  <button class="btn wide" data-act="closeSheet" style="margin-top:4px">Cancel</button>
+  <h2 data-t="What do you want to do?">What do you want to do?</h2>
+  <button class="opt" data-act="startCount"><span class="oi">🔢</span><span><b data-t="Count my stock">Count my stock</b><span data-t="Once a week: what is on the shelf now">Once a week: what is on the shelf now</span></span></button>
+  <button class="opt" data-act="startDelivery"><span class="oi">🧾</span><span><b data-t="Goods arrived">Goods arrived</b><span data-t="Take a photo of the supplier's receipt">Take a photo of the supplier's receipt</span></span></button>
+  <button class="opt" data-act="newProductHome"><span class="oi">➕</span><span><b data-t="Add a new product">Add a new product</b><span data-t="Use a photo or type the details">Use a photo or type the details</span></span></button>
+  <button class="btn wide" data-act="closeSheet" style="margin-top:4px" data-t="Cancel">Cancel</button>
+</div>
+<div class="cty-bg" data-act="closeCountry"></div>
+<div class="sheet csheet" role="dialog" aria-modal="true">
+  <div class="grab"></div>
+  <h2 data-t="Choose your country">Choose your country</h2>
+  <p class="muted" style="margin:0 0 10px" data-t="The language and money will change to match your country.">The language and money will change to match your country.</p>
+  <input type="search" id="ctySearch" class="share-link" style="font-size:17px;margin-bottom:8px" data-t-ph="Search" placeholder="Search" aria-label="Search">
+  <div id="ctyList"></div>
+  <button class="btn wide" data-act="closeCountry" style="margin-top:8px" data-t="Cancel">Cancel</button>
 </div>
 <div class="toast" id="toast" role="status"></div>
 
+<script src="i18n.js"></script>
+<script src="lang-fr.js"></script>
+<script src="lang-pt.js"></script>
+<script src="lang-sw.js"></script>
+<script src="lang-ar.js"></script>
+<script src="lang-am.js"></script>
 <script>
 /* ============================================================
    Sell Surplus — simple shop helper for small African retailers.
@@ -462,18 +506,34 @@ const store = {
   set(k,v){ try{ localStorage.setItem("ss:"+k, JSON.stringify(v)); return true; }catch(e){ return false; } }
 };
 const clone = o => JSON.parse(JSON.stringify(o));
+
+/* ---------------- countries & languages ---------------- */
+const I18N = window.SS_I18N || {LANGS:{en:{name:"English",locale:"en-GB",ocr:"eng"}}, COUNTRIES:{KE:{code:"KE",flag:"🇰🇪",name:"Kenya",en:"Kenya",cur:"KES",lang:"en",dial:"254",region:"East Africa"}}, DICT:{}};
+const LANGS = I18N.LANGS, COUNTRIES = I18N.COUNTRIES, DICT = I18N.DICT;
 const state = {
-  shopName: store.get("shopName","Mama Amina's Shop"),
+  shopName: store.get("shopName", null),
   currency: store.get("currency","KES"),
-  products: store.get("products",null) || clone(SAMPLE_PRODUCTS),
-  suppliers: store.get("suppliers",null) || clone(SAMPLE_SUPPLIERS),
+  products: store.get("products",null),
+  suppliers: store.get("suppliers",null) || {},
   filter: "all",
   editing: null,
   pickedIcon: null
 };
 if (!CURRENCIES[state.currency]) state.currency = SAMPLE_CURRENCY;
-// Still showing the sample shop? (Then changing money also converts the sample prices.)
-state.isSample = store.get("isSample", null) ?? state.products.every(p=>/^s\d+$/.test(p.id));
+state.country = store.get("country", null);
+if (!COUNTRIES[state.country]) state.country = (Object.values(COUNTRIES).find(c=>c.cur===state.currency) || COUNTRIES.KE || Object.values(COUNTRIES)[0]).code;
+state.lang = store.get("lang", null);
+if (!LANGS[state.lang]) state.lang = COUNTRIES[state.country].lang;
+const ctry = () => COUNTRIES[state.country];
+// Translate: the key is the English text; {name} parts are filled from vars.
+function t(key, vars){
+  let s = (state.lang!=="en" && DICT[state.lang] && DICT[state.lang][key]) || key;
+  if (vars) s = s.replace(/\{(\w+)\}/g, (m,k)=> vars[k]!=null ? vars[k] : m);
+  return s;
+}
+const locale = () => (LANGS[state.lang]||{}).locale || "en-GB";
+// Still showing the sample shop? (Then changing money or language also changes the sample.)
+state.isSample = store.get("isSample", null) ?? (!state.products || state.products.every(p=>/^s\d+$/.test(p.id)));
 // Stock history: weekly counts, deliveries and losses. Sales are worked out from them:
 //   sold = stock at last count + deliveries - stock now - losses
 const DAY = 864e5;
@@ -481,15 +541,27 @@ function seedSampleCount(products){   // the sample shop gets a count from "last
   const t = Date.now() - 7*DAY;
   return products.map(p=>({type:"count", pid:p.id, qty:Math.round(p.in_stock + p.sold_month*7/30 + (p.lost_month||0)*7/30), t}));
 }
-state.events = store.get("events", null) || (state.isSample ? seedSampleCount(state.products) : []);
 state.mode = null;                    // Stock page: null | "count" | "countDone" | "delivery"
 state.delivery = {supplier:"", rows:[], status:"", kind:""};
 state.countResult = null;
-function loadSample(){ state.products=sampleIn(state.currency); state.suppliers=clone(SAMPLE_SUPPLIERS); state.isSample=true; state.events=seedSampleCount(state.products); }
+// The sample shop, in the current money and language
+function loadSample(){
+  state.products = sampleIn(state.currency).map(p=>({...p, name:t(p.name), supplier:t(p.supplier)}));
+  state.suppliers = {}; Object.entries(SAMPLE_SUPPLIERS).forEach(([k,v])=>state.suppliers[t(k)]=clone(v));
+  state.isSample = true; state.events = seedSampleCount(state.products);
+  if (!state.shopName || state.shopName===state.sampleName) state.shopName = t("Mama Amina's Shop");
+  state.sampleName = t("Mama Amina's Shop");
+}
+state.sampleName = store.get("sampleName", null);
+if (state.sampleName==null && state.shopName==="Mama Amina's Shop") state.sampleName = state.shopName;   // from older versions
+state.events = store.get("events", null);
+if (!state.products){ loadSample(); }
+else if (!state.events) state.events = state.isSample ? seedSampleCount(state.products) : [];
+if (!state.shopName) state.shopName = t("My shop");
 
 // What the shop shows to customers on its shared shop page
 state.online = Object.assign({phone:"", whatsapp:true, location:"", hours:"", showPrices:true}, store.get("online", {}));
-function save(){ if (state.events.length>3000) state.events = state.events.slice(-3000); return ["shopName","currency","products","suppliers","isSample","online","events"].map(k=>store.set(k,state[k])).every(Boolean); }
+function save(){ if (state.events.length>3000) state.events = state.events.slice(-3000); return ["shopName","currency","country","lang","sampleName","products","suppliers","isSample","online","events"].map(k=>store.set(k,state[k])).every(Boolean); }
 
 /* ---------------- money & words ---------------- */
 const cur = () => CURRENCIES[state.currency] || CURRENCIES.KES;
@@ -497,9 +569,9 @@ function money(v){
   // Cents only for small amounts that need them (e.g. R 0.60), never on big totals.
   const c=cur(), a=Math.abs(v), cents=Math.round(a*100)%100!==0;
   const d = a<1000 && (c.step<1 || cents) ? 2 : 0;
-  return (v<0?"-":"")+c.sym+" "+Math.abs(v).toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
+  return (v<0?"-":"")+c.sym+" "+Math.abs(v).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
 }
-const n0 = v => Math.round(v).toLocaleString();
+const n0 = v => Math.round(v).toLocaleString("en-US");
 const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const step = () => cur().step;
 const fix = v => +v.toFixed(2);
@@ -507,28 +579,34 @@ const roundStep = v => fix(Math.round(v/step())*step());
 const floorStep = v => fix(Math.floor(v/step()+1e-9)*step());
 const ceilStep  = v => fix(Math.ceil(v/step()-1e-9)*step());
 function daysText(d){
-  if (!isFinite(d)) return "not selling";
-  if (d < 1) return "less than 1 day";
-  if (d < 60) return Math.round(d)+" days";
-  return "about "+Math.round(d/30)+" months";
+  if (!isFinite(d)) return t("not selling");
+  if (d < 1) return t("less than 1 day");
+  if (d < 60) return t("{n} days", {n:Math.round(d)});
+  return t("about {n} months", {n:Math.round(d/30)});
 }
 
 /* ---------------- read aloud (helps people who read less) ---------------- */
 const canSpeak = "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
 function spoken(text){
   const c = cur(), sym = c.sym.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
-  return text.replace(new RegExp("(-?)"+sym+"\\s?([\\d,.]+)","g"), (_,neg,num)=>`${neg?"minus ":""}${num} ${c.say}`);
+  return text.replace(new RegExp("(-?)"+sym+"\\s?([\\d,.]+)","g"), (_,neg,num)=>`${neg?t("minus")+" ":""}${num} ${t(c.say)}`);
 }
 function say(text){
   if (!canSpeak) return;
-  try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(spoken(text)); u.rate=.9; speechSynthesis.speak(u); }catch(e){}
+  try{
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(spoken(text)); u.rate=.9; u.lang = locale();
+    const v = speechSynthesis.getVoices().find(v=>v.lang && v.lang.toLowerCase().startsWith(state.lang));
+    if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  }catch(e){}
 }
 // A product's picture: its own photo if it has one, otherwise its emoji.
 const PHOTO_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 const pic = p => (typeof p.photo==="string" && PHOTO_RE.test(p.photo))
   ? `<img src="${p.photo}" alt="">`
   : esc(p.icon || (GROUPS[p.group]||{}).icon || "📦");
-const sayBtn = text => canSpeak ? `<button class="say" data-say="${esc(text)}" aria-label="Read aloud" title="Read aloud">🔊</button>` : "";
+const sayBtn = text => canSpeak ? `<button class="say" data-say="${esc(text)}" aria-label="${esc(t("Read aloud"))}" title="${esc(t("Read aloud"))}">🔊</button>` : "";
 
 /* ============================================================
    The advice engine
@@ -593,24 +671,24 @@ function analyze(){
     let a="ok", value=0, msg;
     if (!perish && p.rank==="C" && p.days>60 && p.sold<30){
       a="stop"; value=p.stockValue;
-      msg = `Few people buy it (${n0(p.sold)} a month). Sell what you have, then stop buying it. ${money(p.stockValue)} is stuck on the shelf.`;
+      msg = t("Few people buy it ({n} a month). Sell what you have, then stop buying it. {money} is stuck on the shelf.", {n:n0(p.sold), money:money(p.stockValue)});
     } else if (p.lostRate>.05 && p.lostMoney > totalProfit*.01){
       a="loss"; value=p.lostMoney*.5;
-      msg = `${n0(p.lost)} were spoiled, broken or lost last month. That cost you ${money(p.lostMoney)}. ` +
-            (perish ? "Buy smaller amounts, more often." : "Keep it near you and count it every week.");
+      msg = t("{n} were spoiled, broken or lost last month. That cost you {money}.", {n:n0(p.lost), money:money(p.lostMoney)}) + " " +
+            (perish ? t("Buy smaller amounts, more often.") : t("Keep it near you and count it every week."));
     } else if (p.role!=="traffic" && p.margin < target-.05 && p.sold>=20 && sp.gain>0 && sp.price>p.price){
       a="price"; value=sp.gain;
-      msg = `Sell it for ${money(sp.price)} instead of ${money(p.price)}. You will make about ${money(sp.gain)} more profit a month.`;
+      msg = t("Sell it for {new} instead of {old}. You will make about {gain} more profit a month.", {new:money(sp.price), old:money(p.price), gain:money(sp.gain)});
     } else if (!perish && p.rank!=="C" && p.days<4){
       a="more"; value=p.profit*.1;
-      msg = `It will finish in ${daysText(p.days)}. Buy more so you don't run out. It is one of your best sellers.`;
+      msg = t("It will finish in {days}. Buy more so you don't run out. It is one of your best sellers.", {days:daysText(p.days)});
     } else if ((!perish && p.days>45) || (perish && p.days>7)){
       const keep = perish ? p.perDay*3 : p.perDay*21;
       const extra = Math.max(0,p.in_stock-keep)*p.cost;
       if (extra>0){ a="less"; value=extra;
-        msg = `You have enough for ${daysText(p.days)}. Buy less next time. ${money(extra)} is stuck on the shelf.`; }
+        msg = t("You have enough for {days}. Buy less next time. {money} is stuck on the shelf.", {days:daysText(p.days), money:money(extra)}); }
     }
-    if (a==="ok") msg = p.rank==="A" ? "One of your best sellers. Keep it on the shelf." : "Selling well. Keep going.";
+    if (a==="ok") msg = p.rank==="A" ? t("One of your best sellers. Keep it on the shelf.") : t("Selling well. Keep going.");
     p.action=a; p.value=Math.max(0,value); p.msg=msg;
   });
 
@@ -624,11 +702,11 @@ function analyze(){
     s.light = (s.on_time==="no" || s.price_rise==="lot") ? "r" : (s.on_time==="sometimes" || s.price_rise==="little") ? "w" : (s.on_time ? "g" : "w");
     s.save = s.buy*.03;
     const tips=[];
-    if (s.price_rise==="lot") tips.push("Their prices went up a lot. Ask them to keep the old price, or ask another supplier for their price.");
-    if (s.on_time==="no") tips.push("They often come late. Find a second supplier you can call.");
-    else if (s.on_time==="sometimes") tips.push("They are sometimes late. Order a little earlier.");
-    if (s.buy/totalBuy > .2) tips.push(`You buy ${money(s.buy)} from them every month. Ask for a small discount, like 3%. That saves you ${money(s.save)} a month.`);
-    if (!tips.length) tips.push(s.on_time ? "Good supplier. Keep them." : "Answer the two questions above to get advice.");
+    if (s.price_rise==="lot") tips.push(t("Their prices went up a lot. Ask them to keep the old price, or ask another supplier for their price."));
+    if (s.on_time==="no") tips.push(t("They often come late. Find a second supplier you can call."));
+    else if (s.on_time==="sometimes") tips.push(t("They are sometimes late. Order a little earlier."));
+    if (s.buy/totalBuy > .2) tips.push(t("You buy {buy} from them every month. Ask for a small discount, like 3%. That saves you {save} a month.", {buy:money(s.buy), save:money(s.save)}));
+    if (!tips.length) tips.push(s.on_time ? t("Good supplier. Keep them.") : t("Answer the two questions above to get advice."));
     s.tips=tips;
   });
 
@@ -643,58 +721,60 @@ function analyze(){
    Screens
    ============================================================ */
 const $ = id => document.getElementById(id);
-const badge = a => `<span class="badge ${ACTIONS[a].cls}">${ACTIONS[a].icon} ${ACTIONS[a].label}</span>`;
+const actLabel = a => t(ACTIONS[a].label);
+const badge = a => `<span class="badge ${ACTIONS[a].cls}">${ACTIONS[a].icon} ${esc(actLabel(a))}</span>`;
+const moneyChip = (extra="") => `<button class="chip" data-act="pickCountry" style="max-width:100%;overflow:hidden;text-overflow:ellipsis;${extra}"><span class="flag">${ctry().flag}</span> ${esc(ctry().name)} · ${esc(cur().sym)} · ${esc(LANGS[state.lang].name)} · ${esc(t("Change"))}</button>`;
 
 const CART_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.2 10.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6.2"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></svg>`;
-function greeting(){ const h=new Date().getHours(); return h<12 ? "Good morning" : h<17 ? "Good afternoon" : "Good evening"; }
+function greeting(){ const h=new Date().getHours(); return h<12 ? t("Good morning") : h<17 ? t("Good afternoon") : t("Good evening"); }
 function renderHome(A){
   if (!A.P.length){
-    const hello = auth.account ? `Welcome, ${auth.account.owner}!` : "Welcome!";
+    const hello = auth.account ? t("Welcome, {name}!", {name:auth.account.owner}) : t("Welcome!");
     $("tab-home").innerHTML = `
       <h1>${esc(hello)} 👋</h1>
-      <p class="sub">Your shop is ready. Add the things you sell, and we will give you advice.</p>
+      <p class="sub">${esc(t("Your shop is ready. Add the things you sell, and we will give you advice."))}</p>
       <div class="card empty">
         <div class="big">📦</div>
-        <div style="font-weight:700;font-size:18px;color:var(--ink);margin:6px 0">No products yet</div>
-        <div>Tip: use 📷 to take a photo of each product. We fill in the details for you.</div>
-        <button class="btn primary wide" data-act="newProductHome" style="margin-top:14px">➕ Add my first product</button>
+        <div style="font-weight:700;font-size:18px;color:var(--ink);margin:6px 0">${esc(t("No products yet"))}</div>
+        <div>${esc(t("Tip: use 📷 to take a photo of each product. We fill in the details for you."))}</div>
+        <button class="btn primary wide" data-act="newProductHome" style="margin-top:14px">➕ ${esc(t("Add my first product"))}</button>
       </div>
-      <button class="chip" data-goto="shop" data-focus="curInput" style="max-width:100%">💱 Money: ${esc(cur().sym)} · ${esc(cur().name.split(" — ")[0].split(" (")[0])} · Change</button>`;
+      ${moneyChip()}`;
     return;
   }
-  const t = A.totals;
-  const todos = A.P.filter(p=>p.action!=="ok").map(p=>({
-    iconHtml:pic(p), title:`${ACTIONS[p.action].label}: ${p.name}`, text:p.msg,
-    gain: p.action==="less"||p.action==="stop" ? `${money(p.value)} back in your pocket` : `+ ${money(p.value)} a month`,
+  const todos =A.P.filter(p=>p.action!=="ok").map(p=>({
+    iconHtml:pic(p), title:`${actLabel(p.action)}: ${p.name}`, text:p.msg,
+    gain: p.action==="less"||p.action==="stop" ? t("{money} back in your pocket", {money:money(p.value)}) : t("+ {money} a month", {money:money(p.value)}),
     value:p.value, go:p.action==="price"?"prices":"stock"
   }));
   Object.values(A.S).filter(s=>s.light==="r").forEach(s=>todos.push({
-    iconHtml:"🚚", title:`Talk to ${s.name}`, text:s.tips[0], gain:`save up to ${money(s.save)} a month`, value:s.save, go:"suppliers"
+    iconHtml:"🚚", title:t("Talk to {name}", {name:s.name}), text:s.tips[0], gain:t("save up to {money} a month", {money:money(s.save)}), value:s.save, go:"suppliers"
   }));
   todos.sort((a,b)=>b.value-a.value);
   const top = todos.slice(0,5);
-  const intro = `This month your shop sold ${money(t.sales)}. Your profit was ${money(t.profit)}. You lost ${money(t.lost)} to spoiled or missing goods.`;
-  const listenAll = intro + " Do these things first. " + top.map((x,i)=>`${i+1}. ${x.title}. ${x.text}`).join(" ");
+  const T = A.totals;
+  const intro = t("This month your shop sold {sales}. Your profit was {profit}. You lost {lost} to spoiled or missing goods.", {sales:money(T.sales), profit:money(T.profit), lost:money(T.lost)});
+  const listenAll = intro + " " + t("Do these things first.") + " " + top.map((x,i)=>`${i+1}. ${x.title}. ${x.text}`).join(" ");
   $("tab-home").innerHTML = `
-    <div class="eyebrow">${esc(new Date().toLocaleDateString(undefined,{weekday:"long", day:"numeric", month:"long"}))}</div>
-    <div class="spread" style="align-items:flex-start;flex-wrap:nowrap"><h1 class="hello">${esc(greeting())}${auth.account&&auth.account.owner?", "+esc(auth.account.owner):""}</h1>${canSpeak?`<button class="btn small" data-say="${esc(listenAll)}" style="flex:none">🔊 Listen</button>`:""}</div>
-    <p class="sub">Here is your shop this month, and what to do next.</p>
-    <button class="chip" data-goto="shop" data-focus="curInput" style="margin-bottom:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis">💱 Money: ${esc(cur().sym)} · ${esc(cur().name.split(" — ")[0].split(" (")[0])} · Change</button>
+    <div class="eyebrow">${esc(new Date().toLocaleDateString(locale(),{weekday:"long", day:"numeric", month:"long"}))}</div>
+    <div class="spread" style="align-items:flex-start;flex-wrap:nowrap"><h1 class="hello">${esc(greeting())}${auth.account&&auth.account.owner?", "+esc(auth.account.owner):""}</h1>${canSpeak?`<button class="btn small" data-say="${esc(listenAll)}" style="flex:none">🔊 ${esc(t("Listen"))}</button>`:""}</div>
+    <p class="sub">${esc(t("Here is your shop this month, and what to do next."))}</p>
+    ${moneyChip("margin-bottom:14px")}
     <div class="stats">
-      <div class="stat"><div class="ic">💰</div><div class="lb">Money from sales</div><div class="vl">${money(t.sales)}</div></div>
-      <div class="stat good"><div class="ic">📈</div><div class="lb">Your profit</div><div class="vl">${money(t.profit)}</div></div>
-      <div class="stat bad"><div class="ic">🗑️</div><div class="lb">Lost or spoiled</div><div class="vl">${money(t.lost)}</div></div>
-      <div class="stat warn"><div class="ic">📦</div><div class="lb">Money stuck on shelf</div><div class="vl">${money(t.stuck)}</div></div>
+      <div class="stat"><div class="ic">💰</div><div class="lb">${esc(t("Money from sales"))}</div><div class="vl">${money(T.sales)}</div></div>
+      <div class="stat good"><div class="ic">📈</div><div class="lb">${esc(t("Your profit"))}</div><div class="vl">${money(T.profit)}</div></div>
+      <div class="stat bad"><div class="ic">🗑️</div><div class="lb">${esc(t("Lost or spoiled"))}</div><div class="vl">${money(T.lost)}</div></div>
+      <div class="stat warn"><div class="ic">📦</div><div class="lb">${esc(t("Money stuck on shelf"))}</div><div class="vl">${money(T.stuck)}</div></div>
     </div>
     ${(()=>{ const lt=lastCountTime(), due=!lt||Date.now()-lt>7*DAY, next=lt?Math.max(1,7-Math.floor((Date.now()-lt)/DAY)):0;
       return `<div class="card ${due?"due":""}" style="margin-top:12px">
         <div class="todo"><div class="big">🔢</div><div class="body">
-          <div class="t">${due?"Time to count your stock":"Stock counted "+agoText(lt)}</div>
-          <div class="d">${due?"Count once a week so your advice uses real sales.":`Next count in ${next} day${next===1?"":"s"}. When goods arrive, take a photo of the receipt.`}</div>
+          <div class="t">${esc(due?t("Time to count your stock"):t("Stock counted {when}", {when:agoText(lt)}))}</div>
+          <div class="d">${esc(due?t("Count once a week so your advice uses real sales."):t("Next count in {n} days. When goods arrive, take a photo of the receipt.", {n:next}))}</div>
         </div></div>
-        <div class="row" style="margin-top:10px"><button class="btn small ${due?"primary":""}" data-act="startCount">🔢 Count my stock</button><button class="btn small" data-act="startDelivery">🧾 Goods arrived</button></div>
+        <div class="row" style="margin-top:10px"><button class="btn small ${due?"primary":""}" data-act="startCount">🔢 ${esc(t("Count my stock"))}</button><button class="btn small" data-act="startDelivery">🧾 ${esc(t("Goods arrived"))}</button></div>
       </div>`; })()}
-    <h2>Do these first</h2>
+    <h2>${esc(t("Do these first"))}</h2>
     ${top.length ? top.map((x,i)=>`
       <div class="card">
         <div class="todo">
@@ -706,28 +786,14 @@ function renderHome(A){
           </div>
           ${sayBtn(x.title+". "+x.text)}
         </div>
-        <div style="margin-top:10px"><button class="btn small" data-goto="${x.go}">See more →</button></div>
-      </div>`).join("") : `<div class="card empty"><div class="big">🎉</div>Everything looks good this month.</div>`}
+        <div style="margin-top:10px"><button class="btn small" data-goto="${x.go}">${esc(t("See more"))} →</button></div>
+      </div>`).join("") : `<div class="card empty"><div class="big">🎉</div>${esc(t("Everything looks good this month."))}</div>`}
     ${(()=>{ const best=[...A.P].filter(p=>p.profit>0).sort((a,b)=>b.profit-a.profit).slice(0,5), max=best.length?best[0].profit:1;
       return best.length ? `<div class="card" style="margin-top:14px">
-        <div class="eyebrow">Best sellers</div>
-        <div style="font-family:var(--serif);font-size:23px;margin:2px 0 8px">Where your profit comes from</div>
+        <div class="eyebrow">${esc(t("Best sellers"))}</div>
+        <div style="font-family:var(--serif);font-size:23px;margin:2px 0 8px">${esc(t("Where your profit comes from"))}</div>
         <div class="bars">${best.map((p,i)=>`<div class="bar ${i===0?"top":""}"><div class="bl"><span>${esc(p.name)}</span><span>${money(p.profit)}</span></div><div class="track"><div class="fill" style="width:${Math.max(4,Math.round(p.profit/max*100))}%"></div></div></div>`).join("")}</div>
       </div>` : ""; })()}
-    <h2>Get more customers</h2>
-    <div class="card">
-      <div class="todo">
-        <div class="big">📣</div>
-        <div class="body">
-          <div class="t">Tell customers what you sell</div>
-          <div class="d">Share your shop page on WhatsApp or Facebook. People see your ${A.P.filter(p=>p.in_stock>0).length} products in stock and your phone number.</div>
-        </div>
-        ${sayBtn("Tell customers what you sell. Share your shop page on WhatsApp or Facebook. People see your products and your phone number.")}
-      </div>
-      <div class="row" style="margin-top:10px">
-        <button class="btn primary small" data-act="${state.online.phone?"shareShop":"setupOnline"}">📤 Share my shop page</button>
-      </div>
-    </div>
   `;
 }
 
@@ -735,17 +801,17 @@ function renderHome(A){
 const lastCountOf = (pid, before=Infinity) => { let best=null; for (const e of state.events) if (e.pid===pid && e.type==="count" && e.t<before && (!best || e.t>best.t)) best=e; return best; };
 const sumSince = (pid, type, t0, t1=Infinity) => state.events.reduce((s,e)=> e.pid===pid && e.type===type && e.t>t0 && e.t<=t1 ? s+(+e.qty||0) : s, 0);
 function lastCountTime(){ let t=0; for (const e of state.events) if (e.type==="count" && e.t>t) t=e.t; return t; }
-function agoText(t){
-  if (!t) return "never";
-  const d = Math.floor((Date.now()-t)/DAY);
-  return d<=0 ? "today" : d===1 ? "yesterday" : d+" days ago";
+function agoText(ts){
+  if (!ts) return t("never");
+  const d = Math.floor((Date.now()-ts)/DAY);
+  return d<=0 ? t("today") : d===1 ? t("yesterday") : t("{n} days ago", {n:d});
 }
-const shortDate = t => new Date(t).toLocaleDateString(undefined,{day:"numeric",month:"short"});
+const shortDate = ts => new Date(ts).toLocaleDateString(locale(),{day:"numeric",month:"short"});
 function stockButtons(){
-  const t = lastCountTime(), due = !t || Date.now()-t > 7*DAY;
+  const lt = lastCountTime(), due = !lt || Date.now()-lt > 7*DAY;
   return `<div class="bigbtns">
-      <button class="btn ${due?"primary":""}" data-act="startCount"><span class="bi">🔢</span>Count my stock<span style="font-size:13px;font-weight:600;opacity:.85">Last: ${agoText(t)}</span></button>
-      <button class="btn" data-act="startDelivery"><span class="bi">🧾</span>Goods arrived<span style="font-size:13px;font-weight:600;opacity:.85">Photo of receipt</span></button>
+      <button class="btn ${due?"primary":""}" data-act="startCount"><span class="bi">🔢</span>${esc(t("Count my stock"))}<span style="font-size:13px;font-weight:600;opacity:.85">${esc(t("Last: {when}", {when:agoText(lt)}))}</span></button>
+      <button class="btn" data-act="startDelivery"><span class="bi">🧾</span>${esc(t("Goods arrived"))}<span style="font-size:13px;font-weight:600;opacity:.85">${esc(t("Photo of receipt"))}</span></button>
     </div>`;
 }
 
@@ -754,26 +820,26 @@ function renderCount(){
   const gi = g => { const i = Object.keys(GROUPS).indexOf(g); return i<0 ? 99 : i; };
   const list = [...state.products].sort((a,b)=>gi(a.group)-gi(b.group) || a.name.localeCompare(b.name));
   $("tab-stock").innerHTML = `
-    <div class="spread"><h1>🔢 Count my stock</h1>${sayBtn("Count what is on your shelf now and write the number. If some got spoiled, broken or lost since the last count, write that too. Leave empty what you did not count. Then tap Save count.")}</div>
-    <p class="sub">Count what is on your shelf <b>now</b>. If some got spoiled, broken or lost since the last count, write that too. Leave empty what you did not count.</p>
+    <div class="spread"><h1>🔢 ${esc(t("Count my stock"))}</h1>${sayBtn(t("Count what is on your shelf now. If some got spoiled, broken or lost since the last count, write that too. Leave empty what you did not count.")+" "+t("Then tap Save count."))}</div>
+    <p class="sub">${esc(t("Count what is on your shelf now. If some got spoiled, broken or lost since the last count, write that too. Leave empty what you did not count."))}</p>
     <div class="card">
       ${list.map(p=>{
         const last = lastCountOf(p.id);
         const arrived = last ? sumSince(p.id,"delivery",last.t) : 0;
-        const meta = last ? `Last count: ${n0(last.qty)} on ${shortDate(last.t)}${arrived?` · +${n0(arrived)} arrived`:""}` : "First count";
+        const meta = last ? t("Last count: {n} on {date}", {n:n0(last.qty), date:shortDate(last.t)}) + (arrived ? " · "+t("+{n} arrived", {n:n0(arrived)}) : "") : t("First count");
         return `<div class="crow">
           <div class="em">${pic(p)}</div>
           <div style="flex:1;min-width:0">
             <div class="nm">${esc(p.name)}</div>
             <div class="mt">${esc(meta)}</div>
             <div class="cins">
-              <div><label>On shelf now</label><input type="number" inputmode="numeric" min="0" step="1" data-cnt="${esc(p.id)}" aria-label="${esc(p.name)} on shelf now"></div>
-              <div><label>Spoiled / lost</label><input type="number" inputmode="numeric" min="0" step="1" data-lost="${esc(p.id)}" aria-label="${esc(p.name)} spoiled or lost"></div>
+              <div><label>${esc(t("On shelf now"))}</label><input type="number" inputmode="numeric" min="0" step="1" data-cnt="${esc(p.id)}" aria-label="${esc(p.name)}: ${esc(t("On shelf now"))}"></div>
+              <div><label>${esc(t("Spoiled / lost"))}</label><input type="number" inputmode="numeric" min="0" step="1" data-lost="${esc(p.id)}" aria-label="${esc(p.name)}: ${esc(t("Spoiled / lost"))}"></div>
             </div>
           </div>
-        </div>`;}).join("") || `<div class="empty">No products yet. Add products in My shop first.</div>`}
+        </div>`;}).join("") || `<div class="empty">${esc(t("No products yet. Add products in My shop first."))}</div>`}
     </div>
-    <div class="savebar"><button class="btn" data-act="cancelMode">Cancel</button><button class="btn primary" data-act="saveCount">✔ Save count</button></div>`;
+    <div class="savebar"><button class="btn" data-act="cancelMode">${esc(t("Cancel"))}</button><button class="btn primary" data-act="saveCount">✔ ${esc(t("Save count"))}</button></div>`;
 }
 function saveCount(){
   const now = Date.now(), res = {counted:0, updated:[], first:0, odd:[], waiting:0};
@@ -799,21 +865,21 @@ function saveCount(){
     p.salesFrom = {t:now, days:Math.round(days)};
     res.updated.push({name:p.name, sold, days:Math.round(days), pic:pic(p)});
   });
-  if (!res.counted){ toast("Write at least one number first."); return; }
+  if (!res.counted){ toast(t("Write at least one number first.")); return; }
   save(); state.countResult = res; state.mode = "countDone"; renderAll(); window.scrollTo(0,0);
-  say(`Saved. You counted ${res.counted} products.`);
+  say(t("Saved. Products counted: {n}.", {n:res.counted}));
 }
 function renderCountDone(){
   const r = state.countResult || {counted:0, updated:[], first:0, odd:[], waiting:0};
   const top = [...r.updated].sort((a,b)=>b.sold-a.sold);
   $("tab-stock").innerHTML = `
-    <h1>✅ Count saved</h1>
-    <p class="sub">You counted ${r.counted} product${r.counted===1?"":"s"}. Your advice is updated.</p>
-    ${r.updated.length?`<div class="card res-list"><b>Sold since your last count</b>${top.map(x=>`<div class="r"><span>${x.pic.startsWith("<img")?"":x.pic} ${esc(x.name)}</span><span><b>${n0(x.sold)}</b> in ${x.days} days</span></div>`).join("")}</div>`:""}
-    ${r.first?`<div class="card">🆕 ${r.first} product${r.first===1?" was":"s were"} counted for the first time. Count again next week and we will work out how many you sold.</div>`:""}
-    ${r.waiting?`<div class="card">⏳ ${r.waiting} product${r.waiting===1?" was":"s were"} counted less than 3 days ago. Count again in a few days to work out sales.</div>`:""}
-    ${r.odd.length?`<div class="card due">🤔 <b>More than expected:</b> ${r.odd.map(esc).join(", ")}. Did goods arrive without a receipt photo? Tap 🧾 Goods arrived next time.</div>`:""}
-    <button class="btn primary wide" data-act="cancelMode">See my stock advice →</button>`;
+    <h1>✅ ${esc(t("Count saved"))}</h1>
+    <p class="sub">${esc(t("Products counted: {n}. Your advice is updated.", {n:r.counted}))}</p>
+    ${r.updated.length?`<div class="card res-list"><b>${esc(t("Sold since your last count"))}</b>${top.map(x=>`<div class="r"><span>${x.pic.startsWith("<img")?"":x.pic} ${esc(x.name)}</span><span>${esc(t("{n} in {d} days", {n:n0(x.sold), d:x.days}))}</span></div>`).join("")}</div>`:""}
+    ${r.first?`<div class="card">🆕 ${esc(t("Counted for the first time: {n}. Count again next week and we will work out how many you sold.", {n:r.first}))}</div>`:""}
+    ${r.waiting?`<div class="card">⏳ ${esc(t("Counted less than 3 days ago: {n}. Count again in a few days to work out sales.", {n:r.waiting}))}</div>`:""}
+    ${r.odd.length?`<div class="card due">🤔 <b>${esc(t("More than expected:"))}</b> ${r.odd.map(esc).join(", ")}. ${esc(t("Did goods arrive without a receipt photo? Tap Goods arrived next time."))}</div>`:""}
+    <button class="btn primary wide" data-act="cancelMode">${esc(t("See my stock advice"))} →</button>`;
 }
 
 /* ---------------- Goods arrived (receipt photo) ---------------- */
@@ -867,7 +933,7 @@ async function readReceiptWithClaude(img){
   const lim = await sample.limits().catch(()=>null);
   if (!lim || !lim.images) return null;
   const blob = await toBlob(scaled(img, 1800));
-  deliveryStatus("⏳ Claude is reading the receipt…","work");
+  deliveryStatus("⏳ "+t("Claude is reading the receipt…"),"work");
   const r = await sample.json(
     `This is a photo of a supplier receipt or delivery note for a small shop in Africa. Money is ${cur().name}. ` +
     `Reply with JSON only: {"supplier": shop or company name that sold the goods ("" if not shown), ` +
@@ -881,10 +947,10 @@ async function readReceiptWithClaude(img){
           items: r.items.slice(0,60).map(i=>({name:String(i.name||"").slice(0,50), qty:num(i.quantity), cost:num(i.unit_price)}))};
 }
 async function readReceiptWithTesseract(img){
-  deliveryStatus("⏳ Getting the reader ready (first time needs internet)…","work");
+  deliveryStatus("⏳ "+t("Getting the reader ready (first time needs internet)…"),"work");
   const T = await loadTesseract();
-  const res = await T.recognize(scaled(img, 2000), "eng", {logger: m=>{
-    if (m.status==="recognizing text") deliveryStatus(`⏳ Reading the receipt… ${Math.round((m.progress||0)*100)}%`,"work");
+  const res = await T.recognize(scaled(img, 2000), (LANGS[state.lang]||{}).ocr || "eng", {logger: m=>{
+    if (m.status==="recognizing text") deliveryStatus("⏳ "+t("Reading the receipt…")+` ${Math.round((m.progress||0)*100)}%`,"work");
   }});
   return parseReceipt(res.data.text);
 }
@@ -902,42 +968,42 @@ function renderDelivery(){
   const d = state.delivery, sups=[...new Set(state.products.map(x=>x.supplier).filter(Boolean))];
   const opts = sel => [...state.products].sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${esc(p.id)}" ${p.id===sel?"selected":""}>${esc(p.name)}</option>`).join("");
   $("tab-stock").innerHTML = `
-    <div class="spread"><h1>🧾 Goods arrived</h1>${sayBtn("Take a photo of the receipt from your supplier. We read it and fill in what came. Check the yellow rows, then tap Save delivery.")}</div>
-    <p class="sub">Take a photo of the supplier's receipt. We fill in what came, then you check it.</p>
+    <div class="spread"><h1>🧾 ${esc(t("Goods arrived"))}</h1>${sayBtn(t("Take a photo of the supplier's receipt. We fill in what came, then you check it.")+" "+t("Check the yellow rows, then tap Save delivery."))}</div>
+    <p class="sub">${esc(t("Take a photo of the supplier's receipt. We fill in what came, then you check it."))}</p>
     <div class="photo-box">
       <div class="pb-btns" style="margin-top:0">
-        <label class="btn primary">📷 Photo of receipt<input type="file" id="rcptCam" accept="image/*" capture="environment" hidden></label>
-        <label class="btn">🖼️ Choose photo<input type="file" id="rcptPick" accept="image/*" hidden></label>
+        <label class="btn primary">📷 ${esc(t("Photo of receipt"))}<input type="file" id="rcptCam" accept="image/*" capture="environment" hidden></label>
+        <label class="btn">🖼️ ${esc(t("Choose photo"))}<input type="file" id="rcptPick" accept="image/*" hidden></label>
       </div>
       <div class="ocr-status ${d.kind}" id="rcptStatus" role="status">${esc(d.status)}</div>
     </div>
-    <div class="field"><label for="d-sup">Supplier</label><input id="d-sup" type="text" list="d-sup-list" value="${esc(d.supplier)}" placeholder="e.g. Town Wholesaler"><datalist id="d-sup-list">${sups.map(s=>`<option value="${esc(s)}">`).join("")}</datalist></div>
+    <div class="field"><label for="d-sup">${esc(t("Supplier"))}</label><input id="d-sup" type="text" list="d-sup-list" value="${esc(d.supplier)}" placeholder="${esc(t("e.g. Town Wholesaler"))}"><datalist id="d-sup-list">${sups.map(s=>`<option value="${esc(s)}">`).join("")}</datalist></div>
     ${d.rows.map((r,i)=>`
       <div class="drow ${r.filled?"filled":""}" data-i="${i}">
         <div class="top">
-          <div><label>Product${r.read?` <span style="font-weight:600">(receipt says: “${esc(r.read)}”)</span>`:""}</label>
-            <select data-k="pid" data-row="${i}"><option value="">— Choose —</option>${opts(r.pid)}<option value="new" ${r.pid==="new"?"selected":""}>➕ New product</option></select></div>
-          <button type="button" class="xbtn" data-delrow="${i}" aria-label="Remove row">✖</button>
+          <div><label>${esc(t("Product"))}${r.read?` <span style="font-weight:600">(${esc(t("receipt says:"))} “${esc(r.read)}”)</span>`:""}</label>
+            <select data-k="pid" data-row="${i}"><option value="">— ${esc(t("Choose"))} —</option>${opts(r.pid)}<option value="new" ${r.pid==="new"?"selected":""}>➕ ${esc(t("New product"))}</option></select></div>
+          <button type="button" class="xbtn" data-delrow="${i}" aria-label="${esc(t("Remove row"))}">✖</button>
         </div>
-        ${r.pid==="new"?`<label>New product name</label><input data-k="name" type="text" value="${esc(r.name||"")}" placeholder="e.g. Maize flour 2kg">`:""}
+        ${r.pid==="new"?`<label>${esc(t("New product name"))}</label><input data-k="name" type="text" value="${esc(r.name||"")}" placeholder="${esc(t("e.g. Maize flour 2kg"))}">`:""}
         <div class="g2">
-          <div><label>How many came</label><input data-k="qty" type="number" inputmode="numeric" min="0" step="1" value="${esc(r.qty??"")}"></div>
-          <div><label>Price for one (${esc(cur().sym)})</label><input data-k="cost" type="number" inputmode="decimal" min="0" step="any" value="${esc(r.cost??"")}"></div>
+          <div><label>${esc(t("How many came"))}</label><input data-k="qty" type="number" inputmode="numeric" min="0" step="1" value="${esc(r.qty??"")}"></div>
+          <div><label>${esc(t("Price for one"))} (${esc(cur().sym)})</label><input data-k="cost" type="number" inputmode="decimal" min="0" step="any" value="${esc(r.cost??"")}"></div>
         </div>
-        ${r.pid==="new"?`<label>You will sell one for (${esc(cur().sym)})</label><input data-k="price" type="number" inputmode="decimal" min="0" step="any" value="${esc(r.price??"")}">`:""}
+        ${r.pid==="new"?`<label>${esc(t("You will sell one for"))} (${esc(cur().sym)})</label><input data-k="price" type="number" inputmode="decimal" min="0" step="any" value="${esc(r.price??"")}">`:""}
       </div>`).join("")}
-    <button class="btn wide" data-act="addRow" style="margin-bottom:8px">➕ Add an item</button>
-    <div class="savebar"><button class="btn" data-act="cancelMode">Cancel</button><button class="btn primary" data-act="saveDelivery">✔ Save delivery</button></div>`;
+    <button class="btn wide" data-act="addRow" style="margin-bottom:8px">➕ ${esc(t("Add an item"))}</button>
+    <div class="savebar"><button class="btn" data-act="cancelMode">${esc(t("Cancel"))}</button><button class="btn primary" data-act="saveDelivery">✔ ${esc(t("Save delivery"))}</button></div>`;
 }
 async function handleReceipt(file){
   if (!file) return;
   let img;
-  try{ img = await loadImage(file); }catch(e){ deliveryStatus("❌ This photo cannot be opened. Try another photo.","fail"); return; }
+  try{ img = await loadImage(file); }catch(e){ deliveryStatus("❌ "+t("This photo cannot be opened. Try another photo."),"fail"); return; }
   syncDeliveryFromDom();
-  deliveryStatus("⏳ Reading the receipt…","work");
+  deliveryStatus("⏳ "+t("Reading the receipt…"),"work");
   let r=null;
   try{ r = await readReceiptWithClaude(img); }catch(e){ r=null; }
-  if (!r){ try{ r = await readReceiptWithTesseract(img); }catch(e){ deliveryStatus("❌ Could not read the receipt here. Please add the items by hand.","fail"); return; } }
+  if (!r){ try{ r = await readReceiptWithTesseract(img); }catch(e){ deliveryStatus("❌ "+t("Could not read the receipt here. Please add the items by hand."),"fail"); return; } }
   if (state.mode!=="delivery") return;
   const d = state.delivery;
   if (r.supplier && !d.supplier){
@@ -953,9 +1019,9 @@ async function handleReceipt(file){
     d.rows.push({pid: p ? p.id : "new", name: p ? "" : it.name, read: it.name, qty: it.qty ?? "", cost: it.cost ?? "", price: "", filled:true});
   }
   if (r.items.length){
-    d.status = `✅ We found ${r.items.length} item${r.items.length===1?"":"s"} (${matched} matched to your products). Check the yellow rows, then save.`; d.kind="done";
-    say("We filled in the yellow rows. Please check them, then save.");
-  } else { d.status = "🤔 We could not read items from this receipt. Please add them by hand."; d.kind="fail"; }
+    d.status = "✅ "+t("Items found: {n} ({m} matched to your products). Check the yellow rows, then save.", {n:r.items.length, m:matched}); d.kind="done";
+    say(t("We filled in the yellow rows. Please check them, then save."));
+  } else { d.status = "🤔 "+t("We could not read items from this receipt. Please add them by hand."); d.kind="fail"; }
   renderDelivery();
 }
 function saveDelivery(){
@@ -966,23 +1032,23 @@ function saveDelivery(){
   for (const r of d.rows){
     const qty = Math.round(+r.qty||0), cost = +r.cost||0;
     if (!r.pid && !qty) continue;
-    if (!r.pid){ toast("Please choose the product for each row."); return; }
-    if (!(qty>0)){ toast("Please write how many came."); return; }
+    if (!r.pid){ toast(t("Please choose the product for each row.")); return; }
+    if (!(qty>0)){ toast(t("Please write how many came.")); return; }
     if (r.pid==="new"){
       const name=(r.name||"").trim(), price=+r.price||0;
-      if (!name){ toast("Please write the new product's name."); return; }
-      if (!(price>0)){ toast(`Please write the selling price for ${name}.`); return; }
+      if (!name){ toast(t("Please write the new product's name.")); return; }
+      if (!(price>0)){ toast(t("Please write the selling price for {name}.", {name})); return; }
       ok.push({r, qty, cost, name, price});
     } else if (state.products.some(x=>x.id===r.pid)) ok.push({r, qty, cost});
   }
-  if (!ok.length){ toast("Add at least one item."); return; }
+  if (!ok.length){ toast(t("Add at least one item.")); return; }
   // 2) All good: add the stock
   let n=0, units=0;
   for (const {r, qty, cost, name, price} of ok){
     let p;
     if (r.pid==="new"){
       const kind = guessKind(name) || {icon:"📦", group:"Food staples"};
-      p = {id:"p"+now+"_"+n, name, icon:kind.icon, group:kind.group, supplier:supplier||"Unknown supplier", cost:cost||0, price, sold_month:0, in_stock:0, lost_month:0};
+      p = {id:"p"+now+"_"+n, name, icon:kind.icon, group:kind.group, supplier:supplier||t("Unknown supplier"), cost:cost||0, price, sold_month:0, in_stock:0, lost_month:0};
       state.products.push(p); state.isSample=false;
     } else p = state.products.find(x=>x.id===r.pid);
     state.events.push({type:"delivery", pid:p.id, qty, cost:cost||null, supplier, t:now});
@@ -993,8 +1059,8 @@ function saveDelivery(){
   }
   if (supplier) state.suppliers[supplier] ||= {};
   save(); state.mode=null; state.delivery={supplier:"", rows:[], status:"", kind:""};
-  renderAll(); toast(`Saved: ${n} product${n===1?"":"s"}, ${n0(units)} items ✔`);
-  say(`Saved. ${n} products added to your stock.`);
+  renderAll(); toast(t("Saved: {n} products, {u} items ✔", {n, u:n0(units)}));
+  say(t("Saved. Products added to your stock: {n}.", {n}));
 }
 
 function renderStock(A){
@@ -1006,12 +1072,12 @@ function renderStock(A){
   const f = state.filter;
   const rows = A.P.filter(p=>f==="all"||p.action===f).sort((a,b)=> (order.indexOf(a.action)-order.indexOf(b.action)) || (b.value-a.value) || (b.profit-a.profit));
   $("tab-stock").innerHTML = `
-    <h1>My stock</h1>
-    <p class="sub">What to buy more of, what to buy less of, and what to stop.</p>
+    <h1>${esc(t("My stock"))}</h1>
+    <p class="sub">${esc(t("What to buy more of, what to buy less of, and what to stop."))}</p>
     ${stockButtons()}
     <div class="chips">
-      <button class="chip ${f==="all"?"on":""}" data-filter="all">All (${A.P.length})</button>
-      ${order.filter(k=>counts[k]).map(k=>`<button class="chip ${f===k?"on":""}" data-filter="${k}">${ACTIONS[k].icon} ${ACTIONS[k].label} (${counts[k]})</button>`).join("")}
+      <button class="chip ${f==="all"?"on":""}" data-filter="all">${esc(t("All"))} (${A.P.length})</button>
+      ${order.filter(k=>counts[k]).map(k=>`<button class="chip ${f===k?"on":""}" data-filter="${k}">${ACTIONS[k].icon} ${esc(actLabel(k))} (${counts[k]})</button>`).join("")}
     </div>
     ${rows.map(p=>`
       <div class="card">
@@ -1021,14 +1087,14 @@ function renderStock(A){
             <div class="spread"><div class="nm">${esc(p.name)}</div>${badge(p.action)}</div>
             <div class="msg">${esc(p.msg)}</div>
             <div class="facts">
-              <span>🛍️ Sells ${n0(p.sold)} a month${p.salesFrom?" (from your counts)":""}</span>
-              <span>⏳ Stock lasts ${daysText(p.days)}</span>
-              <span>📈 Profit ${money(p.profit)} a month</span>
+              <span>🛍️ ${esc(t("Sells {n} a month", {n:n0(p.sold)}))}${p.salesFrom?" "+esc(t("(from your counts)")):""}</span>
+              <span>⏳ ${esc(t("Stock lasts {days}", {days:daysText(p.days)}))}</span>
+              <span>📈 ${esc(t("Profit {money} a month", {money:money(p.profit)}))}</span>
             </div>
           </div>
         </div>
-        ${canSpeak?`<div style="margin-top:10px">${`<button class="btn small" data-say="${esc(p.name+". "+ACTIONS[p.action].label+". "+p.msg)}">🔊 Listen</button>`}</div>`:""}
-      </div>`).join("") || `<div class="card empty">Nothing here.</div>`}
+        ${canSpeak?`<div style="margin-top:10px"><button class="btn small" data-say="${esc(p.name+". "+actLabel(p.action)+". "+p.msg)}">🔊 ${esc(t("Listen"))}</button></div>`:""}
+      </div>`).join("") || `<div class="card empty">${esc(t("Nothing here."))}</div>`}
   `;
 }
 
@@ -1040,26 +1106,26 @@ function renderPrices(A){
                   .sort((a,b)=>b.suggest.gain-a.suggest.gain);
   const total = rows.reduce((t,p)=>t+p.suggest.gain,0);
   $("tab-prices").innerHTML = `
-    <h1>Better prices</h1>
-    <p class="sub">Keep prices low on things people buy every day, like flour and sugar. You can earn a little more on other things.</p>
-    ${rows.length?`<div class="stat good" style="margin-bottom:12px"><div class="ic">💡</div><div class="lb">If you make all these changes</div><div class="vl">+ ${money(total)} a month</div></div>`:""}
+    <h1>${esc(t("Better prices"))}</h1>
+    <p class="sub">${esc(t("Keep prices low on things people buy every day, like flour and sugar. You can earn a little more on other things."))}</p>
+    ${rows.length?`<div class="stat good" style="margin-bottom:12px"><div class="ic">💡</div><div class="lb">${esc(t("If you make all these changes"))}</div><div class="vl">${esc(t("+ {money} a month", {money:money(total)}))}</div></div>`:""}
     ${rows.map(p=>{
-      const text = `${p.name}. Sell it for ${money(p.suggest.price)} instead of ${money(p.price)}. You will make about ${money(p.suggest.gain)} more profit a month.`;
+      const text = p.name+". "+t("Sell it for {new} instead of {old}. You will make about {gain} more profit a month.", {new:money(p.suggest.price), old:money(p.price), gain:money(p.suggest.gain)});
       return `<div class="card">
         <div class="prod">
           <div class="em">${pic(p)}</div>
           <div style="flex:1;min-width:0">
             <div class="nm">${esc(p.name)}</div>
             <div class="price-arrow"><span class="old">${money(p.price)}</span><span>→</span><span class="new">${money(p.suggest.price)}</span></div>
-            <div class="price-now">You buy it for ${money(p.cost)}</div>
-            <div class="gain" style="margin-top:6px;font-weight:700;color:var(--good)">+ ${money(p.suggest.gain)} profit a month</div>
+            <div class="price-now">${esc(t("You buy it for {money}", {money:money(p.cost)}))}</div>
+            <div class="gain" style="margin-top:6px;font-weight:700;color:var(--good)">${esc(t("+ {money} profit a month", {money:money(p.suggest.gain)}))}</div>
           </div>
         </div>
         <div class="row" style="margin-top:12px">
-          <button class="btn primary" data-apply="${esc(p.id)}" data-price="${p.suggest.price}">✔ I changed the price</button>
-          ${canSpeak?`<button class="btn small" data-say="${esc(text)}">🔊 Listen</button>`:""}
+          <button class="btn primary" data-apply="${esc(p.id)}" data-price="${p.suggest.price}">✔ ${esc(t("I changed the price"))}</button>
+          ${canSpeak?`<button class="btn small" data-say="${esc(text)}">🔊 ${esc(t("Listen"))}</button>`:""}
         </div>
-      </div>`;}).join("") || `<div class="card empty"><div class="big">👍</div>Your prices look good.</div>`}
+      </div>`;}).join("") || `<div class="card empty"><div class="big">👍</div>${esc(t("Your prices look good."))}</div>`}
   `;
 }
 
@@ -1067,16 +1133,16 @@ function renderSuppliers(A){
   const sups = Object.values(A.S).sort((a,b)=>b.buy-a.buy);
   const seg = (s,q,opts) => `<div class="seg">${opts.map(([v,label,c])=>`<button class="${s[q]===v?"on "+c:""}" data-sup="${esc(s.name)}" data-q="${q}" data-v="${v}">${label}</button>`).join("")}</div>`;
   $("tab-suppliers").innerHTML = `
-    <h1>Suppliers</h1>
-    <p class="sub">Answer two questions for each supplier. We tell you what to ask them.</p>
+    <h1>${esc(t("Suppliers"))}</h1>
+    <p class="sub">${esc(t("Answer two questions for each supplier. We tell you what to ask them."))}</p>
     ${sups.map(s=>`
       <div class="card">
         <div class="spread">
           <div class="row"><span class="light ${s.light}"></span><span class="nm" style="font-weight:700;font-size:18px">${esc(s.name)}</span></div>
-          <span class="muted" style="font-size:15px">You buy ${money(s.buy)} a month</span>
+          <span class="muted" style="font-size:15px">${esc(t("You buy {money} a month", {money:money(s.buy)}))}</span>
         </div>
-        <div class="q"><div class="ql">Do they come on time?</div>${seg(s,"on_time",[["yes","👍 Yes","g"],["sometimes","🤔 Sometimes","w"],["no","👎 No","r"]])}</div>
-        <div class="q"><div class="ql">Did their prices go up this year?</div>${seg(s,"price_rise",[["no","No","g"],["little","A little","w"],["lot","A lot","r"]])}</div>
+        <div class="q"><div class="ql">${esc(t("Do they come on time?"))}</div>${seg(s,"on_time",[["yes","👍 "+t("Yes"),"g"],["sometimes","🤔 "+t("Sometimes"),"w"],["no","👎 "+t("No"),"r"]])}</div>
+        <div class="q"><div class="ql">${esc(t("Did their prices go up this year?"))}</div>${seg(s,"price_rise",[["no",t("No"),"g"],["little",t("A little"),"w"],["lot",t("A lot"),"r"]])}</div>
         <div class="advice row" style="align-items:flex-start;flex-wrap:nowrap"><div style="flex:1">💬 ${s.tips.map(esc).join("<br>💬 ")}</div>${sayBtn(s.name+". "+s.tips.join(" "))}</div>
       </div>`).join("")}
   `;
@@ -1093,30 +1159,30 @@ function productForm(p){
   const num = (id,label,val,hint) => `<div class="field"><label for="${id}">${label}</label><input id="${id}" type="number" inputmode="decimal" min="0" step="any" value="${esc(val)}">${hint?`<div class="hint">${hint}</div>`:""}</div>`;
   return `
     <div class="card">
-      <h2 style="margin-top:0">${isNew?"➕ Add a product":"✏️ Change product"}</h2>
+      <h2 style="margin-top:0">${isNew?"➕ "+esc(t("Add a product")):"✏️ "+esc(t("Change product"))}</h2>
       <div class="photo-box">
-        <div class="pb-title">📷 Use a photo (easy way)</div>
-        <div class="muted" style="font-size:15px">Take a photo of the product, its price tag or the supplier's receipt. We read it and fill in the boxes for you.</div>
+        <div class="pb-title">📷 ${esc(t("Use a photo (easy way)"))}</div>
+        <div class="muted" style="font-size:15px">${esc(t("Take a photo of the product, its price tag or the supplier's receipt. We read it and fill in the boxes for you."))}</div>
         <div class="pb-btns">
-          <label class="btn primary">📷 Take photo<input type="file" id="photoCam" accept="image/*" capture="environment" hidden></label>
-          <label class="btn">🖼️ Choose photo<input type="file" id="photoPick" accept="image/*" hidden></label>
+          <label class="btn primary">📷 ${esc(t("Take photo"))}<input type="file" id="photoCam" accept="image/*" capture="environment" hidden></label>
+          <label class="btn">🖼️ ${esc(t("Choose photo"))}<input type="file" id="photoPick" accept="image/*" hidden></label>
         </div>
-        ${photo ? `<div class="photo-prev"><img src="${photo}" alt="Product photo"><div><div class="muted" style="font-size:15px">This photo is the product's picture.</div><button class="btn small" type="button" data-act="removePhoto" style="margin-top:6px">✖ Remove photo</button></div></div>` : ""}
+        ${photo ? `<div class="photo-prev"><img src="${photo}" alt=""><div><div class="muted" style="font-size:15px">${esc(t("This photo is the product's picture."))}</div><button class="btn small" type="button" data-act="removePhoto" style="margin-top:6px">✖ ${esc(t("Remove photo"))}</button></div></div>` : ""}
         <div class="ocr-status" id="ocrStatus" role="status"></div>
       </div>
-      <div class="field"><label for="f-name">Product name</label><input id="f-name" type="text" value="${esc(p.name)}" placeholder="e.g. Maize flour 2kg" autocomplete="off"></div>
-      <div class="field"><label>Picture</label><div class="emojis">${EMOJIS.map(e=>`<button type="button" class="${e===icon?"on":""}" data-icon="${e}">${e}</button>`).join("")}</div></div>
-      <div class="field"><label for="f-group">Type of product</label><select id="f-group">${Object.keys(GROUPS).map(g=>`<option ${g===p.group?"selected":""}>${esc(g)}</option>`).join("")}</select></div>
-      ${num("f-cost", `How much do you <u>buy</u> one for? (${esc(cur().sym)})`, p.cost)}
-      ${num("f-price", `How much do you <u>sell</u> one for? (${esc(cur().sym)})`, p.price)}
-      ${num("f-sold", "How many did you sell last month?", p.sold_month, "Your weekly stock count updates this for you.")}
-      ${num("f-stock", "How many do you have now?", p.in_stock)}
-      ${num("f-lost", "How many got spoiled, broken or lost last month?", p.lost_month, "Put 0 if none.")}
-      <div class="field"><label for="f-sup">Who do you buy it from?</label><input id="f-sup" type="text" list="sup-list" value="${esc(p.supplier)}" placeholder="e.g. Town Wholesaler"><datalist id="sup-list">${supNames.map(s=>`<option value="${esc(s)}">`).join("")}</datalist></div>
+      <div class="field"><label for="f-name">${esc(t("Product name"))}</label><input id="f-name" type="text" value="${esc(p.name)}" placeholder="${esc(t("e.g. Maize flour 2kg"))}" autocomplete="off"></div>
+      <div class="field"><label>${esc(t("Picture"))}</label><div class="emojis">${EMOJIS.map(e=>`<button type="button" class="${e===icon?"on":""}" data-icon="${e}">${e}</button>`).join("")}</div></div>
+      <div class="field"><label for="f-group">${esc(t("Type of product"))}</label><select id="f-group">${Object.keys(GROUPS).map(g=>`<option value="${esc(g)}" ${g===p.group?"selected":""}>${esc(t(g))}</option>`).join("")}</select></div>
+      ${num("f-cost", esc(t("How much do you buy one for?"))+` (${esc(cur().sym)})`, p.cost)}
+      ${num("f-price", esc(t("How much do you sell one for?"))+` (${esc(cur().sym)})`, p.price)}
+      ${num("f-sold", esc(t("How many did you sell last month?")), p.sold_month, esc(t("Your weekly stock count updates this for you.")))}
+      ${num("f-stock", esc(t("How many do you have now?")), p.in_stock)}
+      ${num("f-lost", esc(t("How many got spoiled, broken or lost last month?")), p.lost_month, esc(t("Put 0 if none.")))}
+      <div class="field"><label for="f-sup">${esc(t("Who do you buy it from?"))}</label><input id="f-sup" type="text" list="sup-list" value="${esc(p.supplier)}" placeholder="${esc(t("e.g. Town Wholesaler"))}"><datalist id="sup-list">${supNames.map(s=>`<option value="${esc(s)}">`).join("")}</datalist></div>
       <div class="row">
-        <button class="btn primary" data-act="saveProduct">✔ Save</button>
-        <button class="btn" data-act="cancelEdit">Cancel</button>
-        ${isNew?"":`<button class="btn danger" data-act="deleteProduct">🗑 Remove</button>`}
+        <button class="btn primary" data-act="saveProduct">✔ ${esc(t("Save"))}</button>
+        <button class="btn" data-act="cancelEdit">${esc(t("Cancel"))}</button>
+        ${isNew?"":`<button class="btn danger" data-act="deleteProduct">🗑 ${esc(t("Remove"))}</button>`}
       </div>
     </div>`;
 }
@@ -1130,60 +1196,44 @@ function renderShop(){
   }
   const acct = auth.account;
   $("tab-shop").innerHTML = `
-    <h1>My shop</h1>
+    <h1>${esc(t("My shop"))}</h1>
     ${acct ? `<div class="card spread">
         <div><div style="font-weight:700;font-size:18px">👤 ${esc(acct.owner)}</div>${acct.phone?`<div class="muted" style="font-size:15px">📞 ${esc(acct.phone)}</div>`:""}</div>
-        <button class="btn small" data-act="logout">🔒 Log out</button>
+        <button class="btn small" data-act="logout">🔒 ${esc(t("Log out"))}</button>
       </div>`
     : `<div class="card">
-        <div style="font-weight:700">👀 You are trying the sample shop.</div>
-        <div class="muted" style="font-size:15px;margin-top:4px">Create your own shop with a PIN so only you can open it.</div>
-        <button class="btn primary wide" data-act="createShop" style="margin-top:10px">🏪 Create my shop</button>
+        <div style="font-weight:700">👀 ${esc(t("You are trying the sample shop."))}</div>
+        <div class="muted" style="font-size:15px;margin-top:4px">${esc(t("Create your own shop with a PIN so only you can open it."))}</div>
+        <button class="btn primary wide" data-act="createShop" style="margin-top:10px">🏪 ${esc(t("Create my shop"))}</button>
       </div>`}
     <div class="card">
-      <div class="field"><label for="shopInput">Shop name</label><input id="shopInput" type="text" value="${esc(state.shopName)}"></div>
-      <div class="field" style="margin-bottom:0"><label for="curInput">💱 Your money</label><select id="curInput">${
-        [...new Set(Object.values(CURRENCIES).map(c=>c.region))].map(region=>`<optgroup label="${esc(region)}">${
-          Object.entries(CURRENCIES).filter(([,c])=>c.region===region).map(([k,c])=>`<option value="${k}" ${k===state.currency?"selected":""}>${esc(c.name)}</option>`).join("")
-        }</optgroup>`).join("")}</select>
-      <div class="hint">${state.isSample ? "The sample shop's prices change to your money (roughly)." : "Changing this only changes the money sign. Your prices stay the same."}</div></div>
+      <div class="field"><label for="shopInput">${esc(t("Shop name"))}</label><input id="shopInput" type="text" value="${esc(state.shopName)}"></div>
+      <div class="field"><label>${esc(t("Country"))}</label>
+        <button class="btn wide" data-act="pickCountry" style="justify-content:flex-start;font-weight:600"><span class="flag" style="font-size:24px">${ctry().flag}</span> ${esc(ctry().name)} · ${esc(cur().sym)} <span style="margin-inline-start:auto;color:var(--brand)">${esc(t("Change"))}</span></button>
+        <div class="hint">${esc(state.isSample ? t("The sample shop's prices change to your money (roughly).") : t("Changing country only changes the money sign. Your prices stay the same."))}</div></div>
+      <div class="field" style="margin-bottom:0"><label for="langInput">🗣️ ${esc(t("Language"))}</label><select id="langInput">${Object.entries(LANGS).map(([k,l])=>`<option value="${k}" ${k===state.lang?"selected":""}>${esc(l.name)}</option>`).join("")}</select></div>
     </div>
-    <div class="card" id="onlineCard">
-      <h2 style="margin-top:0">📣 My shop online</h2>
-      <p class="muted" style="margin:0 0 12px">Share a page with your products and phone number on WhatsApp or Facebook. Customers see what you have and can call or message you.</p>
-      <div class="field"><label for="onl-phone">Phone number for customers</label><input id="onl-phone" type="tel" inputmode="tel" value="${esc(state.online.phone || (acct&&acct.phone) || "")}" placeholder="e.g. ${esc(phoneExample())}">
-        <div class="hint">Start with your country code if you can, like +${esc(DIAL[state.currency]||"234")}.</div></div>
-      <label class="check"><input type="checkbox" id="onl-wa" ${state.online.whatsapp?"checked":""}> 💬 This number has WhatsApp</label>
-      <div class="field" style="margin-top:8px"><label for="onl-loc">Where is your shop?</label><input id="onl-loc" type="text" value="${esc(state.online.location)}" placeholder="e.g. Near the bus stop, Kibera, Nairobi"></div>
-      <div class="field"><label for="onl-hours">Open hours (if you want)</label><input id="onl-hours" type="text" value="${esc(state.online.hours)}" placeholder="e.g. Every day 7am – 9pm"></div>
-      <label class="check"><input type="checkbox" id="onl-prices" ${state.online.showPrices?"checked":""}> 🏷️ Show my prices</label>
-      <div class="row" style="margin-top:10px">
-        <button class="btn primary" data-act="shareShop">📤 Share my shop page</button>
-        <button class="btn" data-act="previewShop">👀 See my page</button>
-      </div>
-      <div id="shareOut"></div>
-    </div>
-    <button class="btn primary wide" data-act="newProduct" style="margin-bottom:12px">➕ Add a product</button>
+    <button class="btn primary wide" data-act="newProduct" style="margin-bottom:12px">➕ ${esc(t("Add a product"))}</button>
     <div class="card plist">
-      <div class="spread"><b>My products (${state.products.length})</b></div>
+      <div class="spread"><b>${esc(t("My products"))} (${state.products.length})</b></div>
       ${state.products.map(p=>`
         <div class="pi">
           <div class="em">${pic(p)}</div>
-          <div style="flex:1;min-width:0"><div class="nm">${esc(p.name)}</div><div class="mt">Buy ${money(p.cost)} · Sell ${money(p.price)} · ${n0(p.sold_month)} a month</div></div>
-          <button class="btn small" data-edit="${esc(p.id)}">✏️ Change</button>
-        </div>`).join("") || `<div class="empty">No products yet. Tap “Add a product”.</div>`}
+          <div style="flex:1;min-width:0"><div class="nm">${esc(p.name)}</div><div class="mt">${esc(t("Buy {buy} · Sell {sell} · {n} a month", {buy:money(p.cost), sell:money(p.price), n:n0(p.sold_month)}))}</div></div>
+          <button class="btn small" data-edit="${esc(p.id)}">✏️ ${esc(t("Change"))}</button>
+        </div>`).join("") || `<div class="empty">${esc(t("No products yet. Tap Add a product."))}</div>`}
     </div>
     <details class="card">
-      <summary>More options (spreadsheet, reset)</summary>
-      <p class="muted">For helpers who use a computer: load products from a spreadsheet saved as CSV. Columns: <code>name, icon, group, supplier, cost, price, sold_month, in_stock, lost_month</code>.</p>
+      <summary>${esc(t("More options (spreadsheet, reset)"))}</summary>
+      <p class="muted">${esc(t("For helpers who use a computer: load products from a spreadsheet saved as CSV. Columns:"))} <code dir="ltr">name, icon, group, supplier, cost, price, sold_month, in_stock, lost_month</code></p>
       <div class="row">
-        <label class="btn small">📂 Load CSV<input type="file" id="fileIn" accept=".csv,text/csv" hidden></label>
-        <button class="btn small" data-act="template">⬇️ Empty template</button>
-        <button class="btn small" data-act="export">⬇️ Save my products</button>
+        <label class="btn small">📂 ${esc(t("Load CSV"))}<input type="file" id="fileIn" accept=".csv,text/csv" hidden></label>
+        <button class="btn small" data-act="template">⬇️ ${esc(t("Empty template"))}</button>
+        <button class="btn small" data-act="export">⬇️ ${esc(t("Save my products"))}</button>
       </div>
       <div class="row" style="margin-top:10px">
-        <button class="btn small" data-act="sample">↺ Show sample shop</button>
-        <button class="btn small danger" data-act="clearAll">🗑 Remove all products</button>
+        <button class="btn small" data-act="sample">↺ ${esc(t("Show sample shop"))}</button>
+        <button class="btn small danger" data-act="clearAll">🗑 ${esc(t("Remove all products"))}</button>
       </div>
     </details>
   `;
@@ -1206,15 +1256,15 @@ function splitCSVLine(line){
 }
 function parseCSV(text){
   const lines = text.replace(/^﻿/,"").replace(/\r/g,"").split("\n").filter(l=>l.trim());
-  if (!lines.length) throw new Error("the file is empty");
+  if (!lines.length) throw new Error(t("the file is empty"));
   const head = splitCSVLine(lines[0]).map(h=>h.toLowerCase().replace(/\s+/g,"_"));
   const need = ["name","cost","price","sold_month","in_stock"].filter(c=>!head.includes(c));
-  if (need.length) throw new Error("missing columns: "+need.join(", "));
+  if (need.length) throw new Error(t("missing columns:")+" "+need.join(", "));
   return lines.slice(1).map((l,i)=>{
     const cells=splitCSVLine(l), o={}; head.forEach((h,j)=>o[h]=cells[j]??"");
     const num = k => { const v=parseFloat(String(o[k]??"").replace(/[^\d.\-]/g,"")); return isFinite(v)&&v>0?v:0; };
     const group = GROUPS[o.group] ? o.group : "Food staples";
-    return {id:"c"+Date.now()+"_"+i, name:o.name, icon:o.icon||GROUPS[group].icon, group, supplier:o.supplier||"Unknown supplier",
+    return {id:"c"+Date.now()+"_"+i, name:o.name, icon:o.icon||GROUPS[group].icon, group, supplier:o.supplier||t("Unknown supplier"),
             cost:num("cost"), price:num("price"), sold_month:num("sold_month"), in_stock:num("in_stock"), lost_month:num("lost_month")};
   }).filter(p=>p.name && p.price>0);
 }
@@ -1227,8 +1277,8 @@ function toCSV(rows){
 const downloadsReady = (window.claude && typeof window.claude.use==="function") ? window.claude.use("downloads").catch(()=>null) : Promise.resolve(undefined);
 async function download(name, text){
   const dl = await downloadsReady;
-  if (dl){ try{ await dl.save({filename:name, data:text}); toast("Saved"); }catch(e){ if(e&&e.code!=="declined") toast("Could not save the file here."); } return; }
-  if (dl===null){ toast("Saving files is not available here."); return; }
+  if (dl){ try{ await dl.save({filename:name, data:text}); toast(t("Saved ✔")); }catch(e){ if(e&&e.code!=="declined") toast(t("Could not save the file here.")); } return; }
+  if (dl===null){ toast(t("Saving files is not available here.")); return; }
   const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type:"text/csv"})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 
@@ -1324,7 +1374,7 @@ async function readWithClaude(img){
   if (!lim || !lim.images) return null;
   const blob = await toBlob(scaled(img, 1568));
   const groups = Object.keys(GROUPS), icons = EMOJIS;
-  ocrStatus("⏳ Claude is reading the photo…", "work");
+  ocrStatus("⏳ "+t("Claude is reading the photo…"), "work");
   const r = await sample.json(
     `A small shop owner in Africa took this photo to add a product to their stock list. ` +
     `It may show a product package, a shelf price tag, or a supplier receipt. Money is ${cur().name}. ` +
@@ -1346,11 +1396,11 @@ async function readWithClaude(img){
 }
 
 async function readWithTesseract(img){
-  ocrStatus("⏳ Getting the reader ready (first time needs internet)…", "work");
+  ocrStatus("⏳ "+t("Getting the reader ready (first time needs internet)…"), "work");
   const T = await loadTesseract();
   const canvas = scaled(img, 1600);
-  const res = await T.recognize(canvas, "eng", {logger: m=>{
-    if (m.status==="recognizing text") ocrStatus(`⏳ Reading the photo… ${Math.round((m.progress||0)*100)}%`, "work");
+  const res = await T.recognize(canvas, (LANGS[state.lang]||{}).ocr || "eng", {logger: m=>{
+    if (m.status==="recognizing text") ocrStatus("⏳ "+t("Reading the photo…")+` ${Math.round((m.progress||0)*100)}%`, "work");
   }});
   return parseText(res.data);
 }
@@ -1359,17 +1409,17 @@ async function handlePhoto(file){
   if (!file) return;
   let img;
   try{ img = await loadImage(file); }
-  catch(e){ ocrStatus("❌ This photo type cannot be opened. Try another photo.", "fail"); return; }
+  catch(e){ ocrStatus("❌ "+t("This photo cannot be opened. Try another photo."), "fail"); return; }
   state.pickedPhoto = thumbOf(img);
   // Re-draw the form so the new picture shows, keeping what was already typed
   const keep = ["f-name","f-group","f-cost","f-price","f-sold","f-stock","f-lost","f-sup"].map(id=>[id,$(id)?.value]);
   renderShop(); keep.forEach(([id,v])=>{ if ($(id) && v!=null) $(id).value=v; });
-  ocrStatus("⏳ Reading the photo…", "work");
+  ocrStatus("⏳ "+t("Reading the photo…"), "work");
   let r = null;
   try{ r = await readWithClaude(img); }catch(e){ r = null; }
   if (!r){
     try{ r = await readWithTesseract(img); }
-    catch(e){ ocrStatus("❌ Could not read the photo here. The photo is saved as the picture — please type the details.", "fail"); return; }
+    catch(e){ ocrStatus("❌ "+t("Could not read the photo here. The photo is saved as the picture. Please type the details."), "fail"); return; }
   }
   if (!$("f-name")) return;            // the person left the form
   const filled = [];
@@ -1383,10 +1433,10 @@ async function handlePhoto(file){
     if (!state.pickedIcon){ state.pickedIcon=r.kind.icon; document.querySelectorAll(".emojis button").forEach(b=>b.classList.toggle("on", b.dataset.icon===r.kind.icon)); }
   }
   if (filled.length){
-    ocrStatus("✅ We filled the yellow boxes. Please check them, then fill the rest.", "done");
-    say("We filled the yellow boxes. Please check them.");
+    ocrStatus("✅ "+t("We filled the yellow boxes. Please check them, then fill the rest."), "done");
+    say(t("We filled the yellow boxes. Please check them, then fill the rest."));
   } else {
-    ocrStatus("🤔 We could not read words from this photo. The photo is saved as the picture — please type the details.", "fail");
+    ocrStatus("🤔 "+t("We could not read words from this photo. The photo is saved as the picture. Please type the details."), "fail");
   }
 }
 
@@ -1404,21 +1454,21 @@ function saveProduct(){
   const val = id => $(id).value.trim();
   const num = id => { const v=parseFloat(val(id)); return isFinite(v)&&v>=0?v:NaN; };
   const name=val("f-name"), cost=num("f-cost"), price=num("f-price"), sold=num("f-sold"), stock=num("f-stock"), lost=num("f-lost");
-  if (!name){ toast("Please write the product name."); $("f-name").focus(); return; }
-  if (!(price>0)){ toast("Please write the selling price."); $("f-price").focus(); return; }
-  if (isNaN(cost)){ toast("Please write the buying price."); $("f-cost").focus(); return; }
+  if (!name){ toast(t("Please write the product name.")); $("f-name").focus(); return; }
+  if (!(price>0)){ toast(t("Please write the selling price.")); $("f-price").focus(); return; }
+  if (isNaN(cost)){ toast(t("Please write the buying price.")); $("f-cost").focus(); return; }
   const group = val("f-group");
   const old = state.editing!=="new" ? state.products.find(x=>x.id===state.editing) : null;
   const photo = state.pickedPhoto !== undefined ? state.pickedPhoto : (old?.photo || null);
   const p = {name, group, photo, icon: state.pickedIcon || old?.icon || GROUPS[group].icon,
-    supplier: val("f-sup") || "Unknown supplier", cost, price, sold_month: isNaN(sold)?0:sold, in_stock: isNaN(stock)?0:stock, lost_month: isNaN(lost)?0:lost};
+    supplier: val("f-sup") || t("Unknown supplier"), cost, price, sold_month: isNaN(sold)?0:sold, in_stock: isNaN(stock)?0:stock, lost_month: isNaN(lost)?0:lost};
   if (state.editing==="new"){ p.id="p"+Date.now(); state.products.push(p); }
   else { const i=state.products.findIndex(x=>x.id===state.editing); if (i>=0) state.products[i]={...state.products[i], ...p}; }
   state.suppliers[p.supplier] ||= {};
   if (!p.photo) delete p.photo;
   state.isSample=false; state.editing=null; state.pickedIcon=null; state.pickedPhoto=undefined;
-  if (save()===false){ toast("Phone storage is full. Remove some product photos."); renderAll(); return; }
-  renderAll(); toast("Saved ✔");
+  if (save()===false){ toast(t("Phone storage is full. Remove some product photos.")); renderAll(); return; }
+  renderAll(); toast(t("Saved ✔"));
 }
 
 $("nav").addEventListener("click", e=>{ const b=e.target.closest("button"); if (b && b.dataset.tab) showTab(b.dataset.tab); });
@@ -1436,7 +1486,7 @@ document.addEventListener("click", e=>{
   if (el.dataset.filter){ state.filter=el.dataset.filter; renderAll(); return; }
   if (el.dataset.apply){
     const p=state.products.find(x=>x.id===el.dataset.apply); if (!p) return;
-    p.price=+el.dataset.price; save(); renderAll(); toast(`${p.name}: new price ${money(p.price)} ✔`); return;
+    p.price=+el.dataset.price; save(); renderAll(); toast(t("{name}: new price {money} ✔", {name:p.name, money:money(p.price)})); return;
   }
   if (el.dataset.sup){ const s = state.suppliers[el.dataset.sup] ||= {}; s[el.dataset.q]=el.dataset.v; save(); renderAll(); return; }
   if (el.dataset.delrow!==undefined){ syncDeliveryFromDom(); state.delivery.rows.splice(+el.dataset.delrow,1); if (!state.delivery.rows.length) state.delivery.rows.push({pid:"", qty:"", cost:""}); renderDelivery(); return; }
@@ -1450,10 +1500,8 @@ document.addEventListener("click", e=>{
     case "saveDelivery": saveDelivery(); break;
     case "addRow": syncDeliveryFromDom(); state.delivery.rows.push({pid:"", qty:"", cost:""}); renderDelivery(); break;
     case "logout": logout(); break;
-    case "shareShop": shareShop(); break;
-    case "previewShop": previewShop(); break;
-    case "setupOnline": showTab("shop"); setTimeout(()=>{ const c=$("onlineCard"); if (c) c.scrollIntoView({block:"start"}); }, 50); break;
-    case "copyLink": { const i=$("shareLink"); if (i){ i.select(); navigator.clipboard?.writeText(i.value).then(()=>toast("Link copied ✔"), ()=>{ try{ document.execCommand("copy"); toast("Link copied ✔"); }catch(e){} }); } break; }
+    case "pickCountry": openCountryPicker(); break;
+    case "closeCountry": document.body.classList.remove("cty-open"); break;
     case "createShop": showAuth("create"); break;
     case "newProductHome": showTab("shop"); state.editing="new"; state.pickedIcon=null; state.pickedPhoto=undefined; renderShop(); window.scrollTo(0,0); break;
     case "newProduct": state.editing="new"; state.pickedIcon=null; state.pickedPhoto=undefined; renderShop(); window.scrollTo(0,0); break;
@@ -1465,38 +1513,33 @@ document.addEventListener("click", e=>{
     }
     case "saveProduct": saveProduct(); break;
     case "deleteProduct":
-      if (confirm("Remove this product?")){ state.products=state.products.filter(x=>x.id!==state.editing); state.isSample=false; state.editing=null; save(); renderAll(); toast("Removed"); }
+      if (confirm(t("Remove this product?"))){ state.products=state.products.filter(x=>x.id!==state.editing); state.isSample=false; state.editing=null; save(); renderAll(); toast(t("Removed")); }
       break;
     case "template": download("sell-surplus-template.csv", CSV_COLUMNS.join(",")+"\nMaize flour 2kg,🌽,Food staples,Town Wholesaler,160,180,300,25,0\n"); break;
     case "export": download("sell-surplus-products.csv", toCSV(state.products)); break;
     case "sample":
-      if (confirm("Show the sample shop? Your own products will be replaced.")){
-        loadSample(); state.shopName="Mama Amina's Shop"; save(); renderAll(); toast("Sample shop is back");
+      if (confirm(t("Show the sample shop? Your own products will be replaced."))){
+        state.shopName=null; loadSample(); save(); renderAll(); toast(t("Sample shop is back"));
       } break;
     case "clearAll":
-      if (confirm("Remove ALL products? This cannot be undone.")){ state.products=[]; state.suppliers={}; state.isSample=false; state.events=[]; save(); renderAll(); toast("All products removed"); }
+      if (confirm(t("Remove ALL products? This cannot be undone."))){ state.products=[]; state.suppliers={}; state.isSample=false; state.events=[]; save(); renderAll(); toast(t("All products removed")); }
       break;
   }
 });
 document.addEventListener("change", e=>{
-  const t=e.target;
-  if ((t.id==="photoCam" || t.id==="photoPick") && t.files && t.files[0]){ const f=t.files[0]; t.value=""; handlePhoto(f); return; }
-  if ((t.id==="rcptCam" || t.id==="rcptPick") && t.files && t.files[0]){ const f=t.files[0]; t.value=""; handleReceipt(f); return; }
-  if (t.dataset && t.dataset.k==="pid"){ syncDeliveryFromDom(); renderDelivery(); return; }   // show or hide the "new product" boxes
-  if (t.classList && t.classList.contains("filled")) t.classList.remove("filled");
-  if (t.id==="shopInput"){ state.shopName=t.value.trim()||"My shop"; save(); renderAll(); }
-  if (t.id==="curInput"){
-    state.currency=t.value;
-    if (state.isSample){ loadSample(); toast("Sample prices are now in "+cur().sym); }
-    else toast("Money sign is now "+cur().sym+". Your prices did not change.");
-    save(); renderAll();
-  }
-  if (t.id==="fileIn" && t.files[0]){
-    t.files[0].text().then(txt=>{
-      try{ const rows=parseCSV(txt); if(!rows.length) throw new Error("no products found");
-        state.products=rows; state.isSample=false; rows.forEach(r=>state.suppliers[r.supplier] ||= {}); save(); renderAll(); toast(`Loaded ${rows.length} products ✔`);
-      }catch(err){ toast("Could not load: "+err.message); }
-    }); t.value="";
+  const el=e.target;
+  if ((el.id==="photoCam" || el.id==="photoPick") && el.files && el.files[0]){ const f=el.files[0]; el.value=""; handlePhoto(f); return; }
+  if ((el.id==="rcptCam" || el.id==="rcptPick") && el.files && el.files[0]){ const f=el.files[0]; el.value=""; handleReceipt(f); return; }
+  if (el.dataset && el.dataset.k==="pid"){ syncDeliveryFromDom(); renderDelivery(); return; }   // show or hide the "new product" boxes
+  if (el.classList && el.classList.contains("filled")) el.classList.remove("filled");
+  if (el.id==="shopInput"){ state.shopName=el.value.trim()||t("My shop"); save(); renderAll(); }
+  if (el.id==="langInput" && LANGS[el.value]){ setLanguage(el.value); toast(t("Language changed ✔")); }
+  if (el.id==="fileIn" && el.files[0]){
+    el.files[0].text().then(txt=>{
+      try{ const rows=parseCSV(txt); if(!rows.length) throw new Error(t("no products found"));
+        state.products=rows; state.isSample=false; rows.forEach(r=>state.suppliers[r.supplier] ||= {}); save(); renderAll(); toast(t("Loaded {n} products ✔", {n:rows.length}));
+      }catch(err){ toast(t("Could not load: {reason}", {reason:err.message})); }
+    }); el.value="";
   }
 });
 
@@ -1539,57 +1582,59 @@ function gate(){
   else openApp();
 }
 
-const keypad = () => `<div class="keypad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button type="button" data-key="${n}">${n}</button>`).join("")}<button type="button" class="ghost" data-key="speak" aria-label="Read aloud">${canSpeak?"🔊":""}</button><button type="button" data-key="0">0</button><button type="button" class="ghost" data-key="back" aria-label="Delete">⌫</button></div>`;
-const dots = () => `<div class="pin-dots" id="pinDots">${[0,1,2,3].map(i=>`<span class="${i<auth.pin.length?"on":""}"></span>`).join("")}</div>`;
+const keypad = () => `<div class="keypad" dir="ltr">${[1,2,3,4,5,6,7,8,9].map(n=>`<button type="button" data-key="${n}">${n}</button>`).join("")}<button type="button" class="ghost" data-key="speak" aria-label="${esc(t("Read aloud"))}">${canSpeak?"🔊":""}</button><button type="button" data-key="0">0</button><button type="button" class="ghost" data-key="back" aria-label="${esc(t("Delete"))}">⌫</button></div>`;
+const dots = () => `<div class="pin-dots" id="pinDots" dir="ltr">${[0,1,2,3].map(i=>`<span class="${i<auth.pin.length?"on":""}"></span>`).join("")}</div>`;
 const SAY = {
-  welcome: "Welcome to Sell Surplus. Add your products once, and we help you two ways. One: make more money, by knowing what to buy, what to stop, and better prices. Two: get customers. Your products go online on your own shop page with your phone number, so people know what you have. Tap Create my shop to start, or try the sample shop.",
-  create: "Write your name and your shop's name. Then tap Next.",
-  pin1: "Choose 4 numbers for your PIN. Remember them. You will use them to open the app.",
-  pin2: "Tap the same 4 numbers again.",
-  login: "Tap your 4 number PIN to open your shop."
+  welcome: () => [t("Welcome!"), t("Make more money."), t("Know what to buy more of, what to stop buying, and better prices."), t("Count once a week so your advice uses real sales."), t("Tap Create my shop to start, or try the sample shop.")].join(" "),
+  create: () => t("Write your name and your shop's name. Then tap Next."),
+  pin1: () => t("Choose 4 numbers for your PIN. Remember them. You will use them to open the app."),
+  pin2: () => t("Tap the same 4 numbers again."),
+  login: () => t("Tap your 4 number PIN to open your shop.")
 };
+const sayAuth = () => say((SAY[auth.screen]||(()=>""))());
+const ctyBtn = () => `<button class="country" data-act="pickCountry" aria-label="${esc(t("Choose your country"))}"><span class="flag">${ctry().flag}</span><span class="cty-name">${esc(ctry().name)}</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>`;
 
 function renderAuth(msg="", ok=false){
   const a = auth, acct = a.account;
-  const head = `<div class="auth-top"><span class="mark" aria-hidden="true">${CART_SVG}</span>Sell Surplus</div>` +
-    (a.screen==="welcome" ? `<div class="auth-hero">More profit.<br><span class="accent">More customers.</span></div><p class="auth-tag">Simple advice for your shop, and a shop page that tells people what you sell.</p>` : "");
+  const head = `<div class="auth-top"><span class="mark" aria-hidden="true">${CART_SVG}</span>Sell Surplus${ctyBtn()}</div>` +
+    (a.screen==="welcome" ? `<div class="auth-hero"><span class="accent">${esc(t("More profit."))}</span></div><p class="auth-tag">${esc(t("Know what to buy more of, what to stop buying, and better prices."))}</p>` : "");
   let body = "";
   if (a.screen==="welcome"){
     body = `<div class="auth-card">
-      <h2>Welcome! 👋</h2>
-      <p class="muted" style="margin:0">Add your products once. Sell Surplus helps you two ways:</p>
+      <h2>${esc(t("Welcome!"))} 👋</h2>
       <ul class="benefits">
-        <li><span class="bi">📈</span><span><b>Make more money.</b> Know what to buy more of, what to stop buying, and better prices.</span></li>
-        <li><span class="bi">📣</span><span><b>Get customers.</b> Your products go online on your own shop page, with your phone number. Share it on WhatsApp and Facebook so people know what you have.</span></li>
+        <li><span class="bi">📈</span><span><b>${esc(t("Make more money."))}</b> ${esc(t("Know what to buy more of, what to stop buying, and better prices."))}</span></li>
+        <li><span class="bi">🔢</span><span><b>${esc(t("Count my stock"))}</b> · ${esc(t("Count once a week so your advice uses real sales."))}</span></li>
+        <li><span class="bi">📷</span><span><b>${esc(t("Use a photo (easy way)"))}</b> · ${esc(t("Take a photo of the product, its price tag or the supplier's receipt. We read it and fill in the boxes for you."))}</span></li>
       </ul>
-      <button class="btn primary" data-auth="toCreate">🏪 Create my shop</button>
-      <button class="btn" data-auth="demo">👀 Try the sample shop</button>
-      ${canSpeak?`<button class="btn" data-auth="speak">🔊 Listen</button>`:""}
+      <button class="btn primary" data-auth="toCreate">🏪 ${esc(t("Create my shop"))}</button>
+      <button class="btn" data-auth="demo">👀 ${esc(t("Try the sample shop"))}</button>
+      ${canSpeak?`<button class="btn" data-auth="speak">🔊 ${esc(t("Listen"))}</button>`:""}
     </div>`;
   } else if (a.screen==="create"){
     const d = a.draft;
     body = `<div class="auth-card">
-      <div class="auth-step">Step 1 of 2</div>
-      <h2>🏪 Create my shop</h2>
-      <div class="field"><label for="a-owner">Your name</label><input id="a-owner" type="text" autocomplete="name" value="${esc(d.owner)}" placeholder="e.g. Amina"></div>
-      <div class="field"><label for="a-shop">Shop name</label><input id="a-shop" type="text" value="${esc(d.shop)}" placeholder="e.g. Amina's Shop"></div>
-      <div class="field"><label for="a-phone">Phone number (if you want)</label><input id="a-phone" type="tel" inputmode="tel" autocomplete="tel" value="${esc(d.phone)}" placeholder="e.g. 0712 345 678"></div>
+      <div class="auth-step">${esc(t("Step 1 of 2"))}</div>
+      <h2>🏪 ${esc(t("Create my shop"))}</h2>
+      <div class="field"><label for="a-owner">${esc(t("Your name"))}</label><input id="a-owner" type="text" autocomplete="name" value="${esc(d.owner)}" placeholder="${esc(t("e.g. Amina"))}"></div>
+      <div class="field"><label for="a-shop">${esc(t("Shop name"))}</label><input id="a-shop" type="text" value="${esc(d.shop)}" placeholder="${esc(t("e.g. Amina's Shop"))}"></div>
+      <div class="field"><label for="a-phone">${esc(t("Phone number (if you want)"))}</label><input id="a-phone" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" value="${esc(d.phone)}" placeholder="${esc(phoneExample())}"></div>
       <div class="pin-msg">${esc(msg)}</div>
-      <button class="btn primary" data-auth="toPin">Next →</button>
-      <button class="btn" data-auth="back">← Back</button>
+      <button class="btn primary" data-auth="toPin">${esc(t("Next"))} →</button>
+      <button class="btn" data-auth="back">← ${esc(t("Back"))}</button>
     </div>`;
   } else if (a.screen==="pin1" || a.screen==="pin2" || a.screen==="login"){
-    const title = a.screen==="pin1" ? "🔢 Choose a 4-number PIN" : a.screen==="pin2" ? "🔁 Tap the same PIN again" : `Welcome back${acct&&acct.owner?", "+esc(acct.owner):""}! 👋`;
-    const sub = a.screen==="login" ? `${esc(state.shopName)} · Tap your PIN` : "You will use it to open the app. Don't tell other people.";
+    const title = a.screen==="pin1" ? "🔢 "+esc(t("Choose a 4-number PIN")) : a.screen==="pin2" ? "🔁 "+esc(t("Tap the same PIN again")) : esc(acct&&acct.owner ? t("Welcome back, {name}!", {name:acct.owner}) : t("Welcome back!"))+" 👋";
+    const sub = a.screen==="login" ? `${esc(state.shopName)} · ${esc(t("Tap your PIN"))}` : esc(t("You will use it to open the app. Don't tell other people."));
     body = `<div class="auth-card" id="pinCard">
-      ${a.screen!=="login"?`<div class="auth-step">Step 2 of 2</div>`:""}
+      ${a.screen!=="login"?`<div class="auth-step">${esc(t("Step 2 of 2"))}</div>`:""}
       <h2 style="text-align:center">${title}</h2>
       <p class="muted" style="margin:0;text-align:center">${sub}</p>
       ${dots()}
       <div class="pin-msg ${ok?"ok":""}" id="pinMsg">${esc(msg)}</div>
       ${keypad()}
       <div style="text-align:center;margin-top:8px">${
-        a.screen==="login" ? `<button class="linkbtn" data-auth="forgot">Forgot PIN?</button>` : `<button class="linkbtn" data-auth="toCreate">← Back</button>`
+        a.screen==="login" ? `<button class="linkbtn" data-auth="forgot">${esc(t("Forgot PIN?"))}</button>` : `<button class="linkbtn" data-auth="toCreate">← ${esc(t("Back"))}</button>`
       }</div>
     </div>`;
   }
@@ -1600,25 +1645,25 @@ async function pinComplete(){
   const a = auth, pin = a.pin;
   if (a.screen==="pin1"){ a.first = pin; a.screen="pin2"; a.pin=""; renderAuth(); return; }
   if (a.screen==="pin2"){
-    if (pin !== a.first){ a.first=""; a.screen="pin1"; a.pin=""; renderAuth("The PINs were not the same. Choose again."); shakePin(); say("The PINs were not the same. Choose again."); return; }
+    if (pin !== a.first){ a.first=""; a.screen="pin1"; a.pin=""; renderAuth(t("The PINs were not the same. Choose again.")); shakePin(); say(t("The PINs were not the same. Choose again.")); return; }
     const salt = randHex(16);
     a.account = {owner:a.draft.owner, phone:a.draft.phone, salt, hash: await hashPin(pin, salt)};
     store.set("auth", a.account); store.set("demo", false); a.demo=false;
     state.shopName = a.draft.shop;
     if (state.isSample){ state.products=[]; state.suppliers={}; state.isSample=false; state.events=[]; }   // a new shop starts empty
     save(); setUnlocked(true); a.first=""; a.pin="";
-    openApp(); toast(`Welcome, ${a.account.owner}! ✔`);
-    say(`Welcome ${a.account.owner}. Your shop is ready. Add your first product.`);
+    openApp(); toast(t("Welcome, {name}!", {name:a.account.owner})+" ✔");
+    say(t("Welcome {name}. Your shop is ready. Add your first product.", {name:a.account.owner}));
     return;
   }
   if (a.screen==="login"){
-    if (Date.now() < a.waitUntil){ a.pin=""; renderAuth(`Too many tries. Wait ${Math.ceil((a.waitUntil-Date.now())/1000)} seconds.`); return; }
+    if (Date.now() < a.waitUntil){ a.pin=""; renderAuth(t("Too many tries. Wait {n} seconds.", {n:Math.ceil((a.waitUntil-Date.now())/1000)})); return; }
     const good = await hashPin(pin, a.account.salt) === a.account.hash;
     if (good){ a.fails=0; a.pin=""; setUnlocked(true); openApp(); return; }
     a.fails++; a.pin="";
-    if (a.fails>=5){ a.waitUntil = Date.now()+30000; a.fails=0; renderAuth("Too many tries. Wait 30 seconds."); }
-    else renderAuth("Wrong PIN. Try again.");
-    shakePin(); say("Wrong PIN. Try again.");
+    if (a.fails>=5){ a.waitUntil = Date.now()+30000; a.fails=0; renderAuth(t("Too many tries. Wait {n} seconds.", {n:30})); }
+    else renderAuth(t("Wrong PIN. Try again."));
+    shakePin(); say(t("Wrong PIN. Try again."));
   }
 }
 function shakePin(){ const c=$("pinCard"); if (c){ c.classList.remove("shake"); void c.offsetWidth; c.classList.add("shake"); } }
@@ -1629,7 +1674,7 @@ $("auth").addEventListener("click", e=>{
   const a = auth;
   if (b.dataset.key){
     const k = b.dataset.key;
-    if (k==="speak"){ say(SAY[a.screen]||""); return; }
+    if (k==="speak"){ sayAuth(); return; }
     if (k==="back"){ a.pin=a.pin.slice(0,-1); }
     else if (a.pin.length<4){ a.pin+=k; }
     const d=$("pinDots"); if (d) d.innerHTML=[0,1,2,3].map(i=>`<span class="${i<a.pin.length?"on":""}"></span>`).join("");
@@ -1638,7 +1683,7 @@ $("auth").addEventListener("click", e=>{
     return;
   }
   switch (b.dataset.auth){
-    case "speak": say(SAY[a.screen]||""); break;
+    case "speak": sayAuth(); break;
     case "demo":
       a.demo=true; store.set("demo", true);
       if (!state.products.length){ loadSample(); save(); }
@@ -1648,12 +1693,12 @@ $("auth").addEventListener("click", e=>{
     case "toPin": {
       const owner=$("a-owner").value.trim(), shop=$("a-shop").value.trim(), phone=$("a-phone").value.trim();
       a.draft = {owner, shop, phone};
-      if (!owner){ renderAuth("Please write your name."); $("a-owner").focus(); return; }
-      if (!shop){ renderAuth("Please write your shop's name."); $("a-shop").focus(); return; }
+      if (!owner){ renderAuth(t("Please write your name.")); $("a-owner").focus(); return; }
+      if (!shop){ renderAuth(t("Please write your shop's name.")); $("a-shop").focus(); return; }
       showAuth("pin1"); break;
     }
     case "forgot":
-      if (confirm("To make a new PIN, all products saved on this phone will be removed. Continue?")){
+      if (confirm(t("To make a new PIN, all products saved on this phone will be removed. Continue?"))){
         Object.keys(localStorage).filter(k=>k.startsWith("ss:")).forEach(k=>localStorage.removeItem(k));
         try{ sessionStorage.clear(); }catch(e){}
         location.reload();
@@ -1677,17 +1722,15 @@ document.addEventListener("input", e=>{ const t=e.target; if (t.dataset && (t.da
    Anyone who opens the link sees the shop page.
    ============================================================ */
 const PUBLIC_BASE = "https://clidecares.github.io/retail-spark/";
-const DIAL = {NGN:"234",GHS:"233",SLE:"232",LRD:"231",GMD:"220",GNF:"224",KES:"254",UGX:"256",TZS:"255",RWF:"250",BIF:"257",ETB:"251",
-  CDF:"243",AOA:"244",ZAR:"27",ZMW:"260",MWK:"265",MZN:"258",BWP:"267",NAD:"264",MGA:"261",MUR:"230",EGP:"20",MAD:"212",DZD:"213",TND:"216"};
-const PHONE_EG = {NGN:"0803 123 4567",GHS:"024 123 4567",KES:"0712 345 678",UGX:"0772 123 456",TZS:"0754 123 456",ZAR:"082 123 4567"};
-function phoneExample(){ return PHONE_EG[state.currency] || (DIAL[state.currency] ? "+"+DIAL[state.currency]+" ..." : "+221 77 123 4567"); }
+const PHONE_EG = {NG:"0803 123 4567",GH:"024 123 4567",KE:"0712 345 678",UG:"0772 123 456",TZ:"0754 123 456",ZA:"082 123 4567"};
+function phoneExample(){ return PHONE_EG[state.country] || "+"+ctry().dial+" …"; }
 // Turn what the owner typed into an international number (digits only), e.g. 0712 345 678 -> 254712345678
-function intlDigits(raw, currency){
+function intlDigits(raw){
   let s = String(raw||"").trim(); if (!s) return "";
   if (s.startsWith("+")) return s.replace(/\D/g,"");
   let d = s.replace(/\D/g,"");
   if (d.startsWith("00")) return d.slice(2);
-  const cc = DIAL[currency];
+  const cc = ctry().dial;
   if (cc && d.startsWith(cc) && d.length > 9) return d;
   if (cc && d.startsWith("0")) return cc + d.slice(1);
   if (cc && d.length <= 10) return cc + d;
@@ -1711,50 +1754,6 @@ async function unpack(code){
   else throw new Error("bad link");
   return JSON.parse(json);
 }
-function readOnlineForm(){
-  if (!$("onl-phone")) return;
-  state.online = {phone:$("onl-phone").value.trim(), whatsapp:$("onl-wa").checked, location:$("onl-loc").value.trim(),
-                  hours:$("onl-hours").value.trim(), showPrices:$("onl-prices").checked};
-  save();
-}
-async function shopLink(){
-  readOnlineForm();
-  const o = state.online, groups = Object.keys(GROUPS);
-  const items = state.products.filter(p=>p.in_stock>0).slice(0,120)
-    .map(p=>[String(p.name).slice(0,50), p.icon || (GROUPS[p.group]||{}).icon || "📦", o.showPrices ? p.price : 0, Math.max(0, groups.indexOf(p.group))]);
-  const code = await pack({v:1, n:state.shopName, ph:intlDigits(o.phone, state.currency), wa:o.whatsapp?1:0,
-                           l:o.location.slice(0,80), h:o.hours.slice(0,60), c:state.currency, i:items});
-  const base = /github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname) ? location.origin + location.pathname : PUBLIC_BASE;
-  return base + "#s=" + code;
-}
-function showShareLink(url, note){
-  const out = $("shareOut"); if (!out) return;
-  out.innerHTML = `<div style="margin-top:12px"><div class="muted" style="font-size:15px;margin-bottom:6px">${esc(note)}</div>
-    <input class="share-link" id="shareLink" readonly value="${esc(url)}">
-    <div class="row" style="margin-top:8px"><button class="btn small" data-act="copyLink">📋 Copy link</button>
-    <a class="btn small" href="https://wa.me/?text=${encodeURIComponent("See what we have at "+state.shopName+": "+url)}" target="_blank" rel="noopener">💬 Send on WhatsApp</a></div></div>`;
-}
-async function shareShop(){
-  readOnlineForm();
-  if (!state.online.phone){ toast("Please write your phone number first."); $("onl-phone")?.focus(); return; }
-  if (!state.products.some(p=>p.in_stock>0)){ toast("Add products that you have in stock first."); return; }
-  const url = await shopLink();
-  const text = `See what we have at ${state.shopName}:`;
-  if (navigator.share){
-    try{ await navigator.share({title:state.shopName, text, url}); toast("Shared ✔"); showShareLink(url, "Your shop page link:"); return; }
-    catch(e){ if (e && e.name==="AbortError"){ showShareLink(url, "Your shop page link:"); return; } }
-  }
-  try{ await navigator.clipboard.writeText(url); toast("Link copied ✔ Paste it in WhatsApp or Facebook."); }catch(e){}
-  showShareLink(url, "Copy this link and send it to customers, or post it on your WhatsApp status:");
-}
-async function previewShop(){
-  readOnlineForm();
-  if (!state.products.some(p=>p.in_stock>0)){ toast("Add products that you have in stock first."); return; }
-  const url = await shopLink();
-  const w = window.open(url, "_blank", "noopener");
-  if (!w) showShareLink(url, "Open this link to see your shop page:");
-}
-document.addEventListener("change", e=>{ if (e.target.id && e.target.id.startsWith("onl-")) readOnlineForm(); });
 
 // The page customers see when they open a shop link
 async function renderPublic(code){
@@ -1762,52 +1761,114 @@ async function renderPublic(code){
   let d;
   try{ d = await unpack(code); if (!d || d.v!==1 || !Array.isArray(d.i)) throw new Error("bad"); }
   catch(e){
+    applyLang();
     $("public").innerHTML = `<div class="pub-head"><div class="in"><div class="pub-shop">🛒 Sell Surplus</div></div></div>
-      <div class="pub-main"><div class="card empty"><div class="big">😕</div>This shop link is broken. Ask the shop to send it again.</div></div>
-      <div class="pub-foot"><a href="${esc(location.pathname)}">Open Sell Surplus</a></div>`;
+      <div class="pub-main"><div class="card empty"><div class="big">😕</div>${esc(t("This shop link is broken. Ask the shop to send it again."))}</div></div>
+      <div class="pub-foot"><a href="${esc(location.pathname)}">${esc(t("Open Sell Surplus"))}</a></div>`;
     return;
   }
   if (CURRENCIES[d.c]) state.currency = d.c;            // show prices in the shop's money (not saved)
+  if (LANGS[d.lg]) state.lang = d.lg;                    // and in the shop's language (not saved)
+  applyLang(); document.body.className = "public";
   const shop = String(d.n||"Shop").slice(0,60), digits = String(d.ph||"").replace(/\D/g,"").slice(0,15);
   document.title = shop + " · Sell Surplus";
   const waLink = msg => `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`;
   const groups = Object.keys(GROUPS);
-  const items = d.i.filter(x=>Array.isArray(x) && typeof x[0]==="string").map(x=>({name:x[0].slice(0,50), icon:String(x[1]||"📦").slice(0,8), price:+x[2]||0, group:groups[+x[3]]||"Other"}));
+  const items = d.i.filter(x=>Array.isArray(x) && typeof x[0]==="string").map(x=>({name:x[0].slice(0,50), icon:String(x[1]||"📦").slice(0,8), price:+x[2]||0, group:groups[+x[3]]||"Food staples"}));
   const byGroup = {}; items.forEach(it=>(byGroup[it.group] ||= []).push(it));
   const btns = digits ? `<div class="pub-btns">
-      <a class="call ${d.wa?"":"only"}" href="tel:+${digits}">📞 Call</a>
-      ${d.wa?`<a class="wa" href="${waLink(`Hello ${shop}, I saw your shop on Sell Surplus.`)}" target="_blank" rel="noopener">💬 WhatsApp</a>`:""}
+      <a class="call ${d.wa?"":"only"}" href="tel:+${digits}">📞 ${esc(t("Call"))}</a>
+      ${d.wa?`<a class="wa" href="${waLink(t("Hello {shop}, I saw your shop on Sell Surplus.", {shop}))}" target="_blank" rel="noopener">💬 WhatsApp</a>`:""}
     </div>` : "";
   $("public").innerHTML = `
     <div class="pub-head"><div class="in">
       <div class="pub-shop">🏪 ${esc(shop)}</div>
       ${d.l?`<div class="pub-meta">📍 ${esc(String(d.l).slice(0,80))}</div>`:""}
       ${d.h?`<div class="pub-meta">🕒 ${esc(String(d.h).slice(0,60))}</div>`:""}
-      ${digits?`<div class="pub-meta">📞 +${esc(digits)}</div>`:""}
+      ${digits?`<div class="pub-meta" dir="ltr">📞 +${esc(digits)}</div>`:""}
       ${btns}
     </div></div>
     <div class="pub-main">
-      <h1 style="margin-top:4px">Available now ✔</h1>
-      <p class="sub">${items.length} products in stock.${d.wa&&digits?" Tap 💬 to ask the shop about a product.":""}</p>
-      <div class="field"><input id="pubSearch" type="search" placeholder="🔍 Search, e.g. sugar" aria-label="Search products"></div>
+      <h1 style="margin-top:4px">${esc(t("Available now"))} ✔</h1>
+      <p class="sub">${esc(t("Products in stock: {n}.", {n:items.length}))}${d.wa&&digits?" "+esc(t("Tap Ask to ask the shop about a product.")):""}</p>
+      <div class="field"><input id="pubSearch" type="search" placeholder="🔍 ${esc(t("Search"))}" aria-label="${esc(t("Search"))}"></div>
       <div class="card" id="pubList">
-        ${Object.entries(byGroup).map(([g,list])=>`<div class="pub-group" data-group>${esc(g)}</div>${list.map(it=>`
+        ${Object.entries(byGroup).map(([g,list])=>`<div class="pub-group" data-group>${esc(t(g))}</div>${list.map(it=>`
           <div class="pub-item" data-name="${esc(it.name.toLowerCase())}">
             <div class="em">${esc(it.icon)}</div>
             <div style="min-width:0"><div class="nm">${esc(it.name)}</div>${it.price>0?`<div class="pr">${money(it.price)}</div>`:""}</div>
-            ${d.wa&&digits?`<a class="ask" href="${waLink(`Hello ${shop}, do you have ${it.name}? I saw it on your Sell Surplus page.`)}" target="_blank" rel="noopener">💬 Ask</a>`:""}
-          </div>`).join("")}`).join("") || `<div class="empty">No products listed.</div>`}
+            ${d.wa&&digits?`<a class="ask" href="${waLink(t("Hello {shop}, do you have {product}? I saw it on your Sell Surplus page.", {shop, product:it.name}))}" target="_blank" rel="noopener">💬 ${esc(t("Ask"))}</a>`:""}
+          </div>`).join("")}`).join("") || `<div class="empty">${esc(t("No products listed."))}</div>`}
       </div>
     </div>
-    <div class="pub-foot">Shop owner? <a href="${esc(location.pathname)}">Get your own free shop page with Sell Surplus</a></div>`;
+    <div class="pub-foot">${esc(t("Shop owner?"))} <a href="${esc(location.pathname)}">${esc(t("Get your own free shop page with Sell Surplus"))}</a></div>`;
   $("pubSearch").addEventListener("input", e=>{
     const q = e.target.value.trim().toLowerCase();
     document.querySelectorAll("#pubList .pub-item").forEach(r=>r.style.display = !q || r.dataset.name.includes(q) ? "" : "none");
   });
 }
+/* ============================================================
+   Country picker (top right). Choosing a country sets the money
+   and the language; the language can still be changed in My shop.
+   ============================================================ */
+function applyLang(){
+  const L = LANGS[state.lang] || LANGS.en;
+  document.documentElement.lang = state.lang;
+  document.documentElement.dir = L.rtl ? "rtl" : "ltr";
+  document.querySelectorAll("[data-t]").forEach(el=>{ el.textContent = t(el.dataset.t); });
+  document.querySelectorAll("[data-t-aria]").forEach(el=>{ el.setAttribute("aria-label", t(el.dataset.tAria)); el.title = t(el.dataset.tAria); });
+  document.querySelectorAll("[data-t-ph]").forEach(el=>{ el.placeholder = t(el.dataset.tPh); });
+  document.querySelectorAll(".cty-flag").forEach(el=>el.textContent = ctry().flag);
+  document.querySelectorAll(".cty-name").forEach(el=>el.textContent = ctry().name);
+}
+function refreshAll(){
+  applyLang();
+  if (document.body.classList.contains("locked")) renderAuth(); else renderAll();
+}
+function setLanguage(lang){
+  const old = state.lang; state.lang = lang;
+  if (state.isSample && old!==lang){ const keepName = state.shopName===state.sampleName; loadSample(); if (keepName) state.shopName = t("Mama Amina's Shop"); }
+  save(); refreshAll();
+}
+function setCountry(code){
+  const c = COUNTRIES[code]; if (!c) return;
+  const sameMoney = c.cur===state.currency;
+  state.country = code; state.currency = c.cur; state.lang = c.lang;
+  if (state.isSample){ state.shopName = state.shopName===state.sampleName ? null : state.shopName; loadSample(); }
+  save(); document.body.classList.remove("cty-open"); refreshAll();
+  toast(state.isSample || sameMoney ? t("{country}: language and money updated ✔", {country:c.name})
+                                    : t("{country}: money sign is now {sym}. Your prices did not change.", {country:c.name, sym:cur().sym}));
+}
+function renderCountryList(){
+  const q = ($("ctySearch").value||"").trim().toLowerCase();
+  const regions = [...new Set(Object.values(COUNTRIES).map(c=>c.region))];
+  const match = c => !q || c.name.toLowerCase().includes(q) || c.en.toLowerCase().includes(q) || t(c.en).toLowerCase().includes(q);
+  $("ctyList").innerHTML = regions.map(r=>{
+    const list = Object.values(COUNTRIES).filter(c=>c.region===r && match(c));
+    if (!list.length) return "";
+    return `<div class="cty-region">${esc(t(r))}</div>` + list.map(c=>`
+      <button class="cty-row ${c.code===state.country?"on":""}" data-cty="${c.code}">
+        <span class="flag">${c.flag}</span>
+        <span style="min-width:0"><span class="nm">${esc(c.name)}</span>${c.name!==c.en?`<br><span class="sub2">${esc(c.en)}</span>`:""}<br><span class="sub2">🗣️ ${esc(LANGS[c.lang].name)}</span></span>
+        <span class="cur">${esc(CURRENCIES[c.cur].sym)}${c.code===state.country?` <span class="tick">✓</span>`:""}</span>
+      </button>`).join("");
+  }).join("") || `<div class="empty">${esc(t("Nothing here."))}</div>`;
+}
+function openCountryPicker(){
+  document.body.classList.remove("sheet-open");
+  $("ctySearch").value = "";
+  renderCountryList();
+  document.body.classList.add("cty-open");
+  const on = document.querySelector(".cty-row.on"); if (on) on.scrollIntoView({block:"center"});
+}
+$("ctySearch").addEventListener("input", renderCountryList);
+$("ctyList").addEventListener("click", e=>{ const b=e.target.closest("[data-cty]"); if (b) setCountry(b.dataset.cty); });
+document.addEventListener("keydown", e=>{ if (e.key==="Escape") document.body.classList.remove("cty-open","sheet-open"); });
+
 // Moving between a shop link and the app happens inside one page, so reload to switch cleanly
 window.addEventListener("hashchange", ()=>location.reload());
 
+applyLang();
 if (location.hash.startsWith("#s=")) renderPublic(location.hash.slice(3));
 else gate();
 </script>
