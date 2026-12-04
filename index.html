@@ -1207,11 +1207,7 @@ function renderShop(){
         <button class="btn primary wide" data-act="createShop" style="margin-top:10px">🏪 ${esc(t("Create my shop"))}</button>
       </div>`}
     <div class="card">
-      <div class="field"><label for="shopInput">${esc(t("Shop name"))}</label><input id="shopInput" type="text" value="${esc(state.shopName)}"></div>
-      <div class="field"><label>${esc(t("Country"))}</label>
-        <button class="btn wide" data-act="pickCountry" style="justify-content:flex-start;font-weight:600"><span class="flag" style="font-size:24px">${ctry().flag}</span> ${esc(ctry().name)} · ${esc(cur().sym)} <span style="margin-inline-start:auto;color:var(--brand)">${esc(t("Change"))}</span></button>
-        <div class="hint">${esc(state.isSample ? t("The sample shop's prices change to your money (roughly).") : t("Changing country only changes the money sign. Your prices stay the same."))}</div></div>
-      <div class="field" style="margin-bottom:0"><label for="langInput">🗣️ ${esc(t("Language"))}</label><select id="langInput">${Object.entries(LANGS).map(([k,l])=>`<option value="${k}" ${k===state.lang?"selected":""}>${esc(l.name)}</option>`).join("")}</select></div>
+      <div class="field" style="margin-bottom:0"><label for="shopInput">${esc(t("Shop name"))}</label><input id="shopInput" type="text" value="${esc(state.shopName)}"></div>
     </div>
     <button class="btn primary wide" data-act="newProduct" style="margin-bottom:12px">➕ ${esc(t("Add a product"))}</button>
     <div class="card plist">

@@ -7,7 +7,7 @@ A simple phone app for small shops in Africa. It tells the owner, in plain words
 - where goods are **spoiled or lost**
 - what to **ask suppliers**
 
-**Country, language and money:** the flag button in the top corner opens a list of 39 African countries. Choosing one sets the money (e.g. Guinea → Guinean franc, Nigeria → naira) and the language (English, French, Portuguese, Swahili, Arabic right-to-left, or Amharic). The language can be changed separately in My shop. Countries and languages live in `i18n.js`; translations are in `lang-xx.js`, keyed by the English text. `node check-lang.js fr` checks a translation file against `i18n-keys.json`. The translations were written by AI and should be reviewed by native speakers.
+**Country, language and money:** the flag button in the top corner opens a list of 39 African countries. Choosing one sets the money (e.g. Guinea → Guinean franc, Nigeria → naira) and the language (English, French, Portuguese, Swahili, Arabic right-to-left, or Amharic). Countries and languages live in `i18n.js`; translations are in `lang-xx.js`, keyed by the English text. `node check-lang.js fr` checks a translation file against `i18n-keys.json`. The translations were written by AI and should be reviewed by native speakers.
 
 **Weekly count and deliveries:** on the Stock page, **Count my stock** lets the owner enter what is on the shelf and anything spoiled or lost; **Goods arrived** reads a supplier receipt photo into rows (product, quantity, unit price) to check and save. Sales are worked out as `stock at last count + deliveries − stock now − losses`, scaled to a month, and replace the owner's typed estimate. A count higher than expected is flagged as a probable unrecorded delivery.
 
