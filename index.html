@@ -280,7 +280,7 @@ nav.bottom .fab .fabc svg{width:28px;height:28px;stroke:var(--cta-ink);stroke-wi
 /* quick-action sheet */
 .sheet-bg{position:fixed;inset:0;background:rgba(10,20,15,.45);z-index:30;display:none}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:31;background:var(--panel);border-radius:22px 22px 0 0;padding:10px 16px calc(18px + env(safe-area-inset-bottom));display:none;max-width:640px;margin:0 auto;box-shadow:0 -8px 30px rgba(0,0,0,.15)}
-body.sheet-open .sheet,body.sheet-open .sheet-bg{display:block}
+body.sheet-open .sheet:not(.csheet),body.sheet-open .sheet-bg{display:block}
 .sheet .grab{width:44px;height:5px;border-radius:9px;background:var(--line);margin:4px auto 12px}
 .sheet h2{margin:0 0 12px;font-size:23px}
 .sheet .opt{width:100%;display:flex;align-items:center;gap:14px;text-align:left;min-height:68px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg);margin-bottom:10px;cursor:pointer;color:var(--ink)}
@@ -723,7 +723,6 @@ function analyze(){
 const $ = id => document.getElementById(id);
 const actLabel = a => t(ACTIONS[a].label);
 const badge = a => `<span class="badge ${ACTIONS[a].cls}">${ACTIONS[a].icon} ${esc(actLabel(a))}</span>`;
-const moneyChip = (extra="") => `<button class="chip" data-act="pickCountry" style="max-width:100%;overflow:hidden;text-overflow:ellipsis;${extra}"><span class="flag">${ctry().flag}</span> ${esc(ctry().name)} · ${esc(cur().sym)} · ${esc(LANGS[state.lang].name)} · ${esc(t("Change"))}</button>`;
 
 const CART_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.2 10.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6.2"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></svg>`;
 function greeting(){ const h=new Date().getHours(); return h<12 ? t("Good morning") : h<17 ? t("Good afternoon") : t("Good evening"); }
@@ -738,8 +737,7 @@ function renderHome(A){
         <div style="font-weight:700;font-size:18px;color:var(--ink);margin:6px 0">${esc(t("No products yet"))}</div>
         <div>${esc(t("Tip: use 📷 to take a photo of each product. We fill in the details for you."))}</div>
         <button class="btn primary wide" data-act="newProductHome" style="margin-top:14px">➕ ${esc(t("Add my first product"))}</button>
-      </div>
-      ${moneyChip()}`;
+      </div>`;
     return;
   }
   const todos =A.P.filter(p=>p.action!=="ok").map(p=>({
@@ -759,7 +757,6 @@ function renderHome(A){
     <div class="eyebrow">${esc(new Date().toLocaleDateString(locale(),{weekday:"long", day:"numeric", month:"long"}))}</div>
     <div class="spread" style="align-items:flex-start;flex-wrap:nowrap"><h1 class="hello">${esc(greeting())}${auth.account&&auth.account.owner?", "+esc(auth.account.owner):""}</h1>${canSpeak?`<button class="btn small" data-say="${esc(listenAll)}" style="flex:none">🔊 ${esc(t("Listen"))}</button>`:""}</div>
     <p class="sub">${esc(t("Here is your shop this month, and what to do next."))}</p>
-    ${moneyChip("margin-bottom:14px")}
     <div class="stats">
       <div class="stat"><div class="ic">💰</div><div class="lb">${esc(t("Money from sales"))}</div><div class="vl">${money(T.sales)}</div></div>
       <div class="stat good"><div class="ic">📈</div><div class="lb">${esc(t("Your profit"))}</div><div class="vl">${money(T.profit)}</div></div>
