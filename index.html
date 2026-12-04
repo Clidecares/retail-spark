@@ -3,37 +3,45 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#1f7a4d">
+<meta name="theme-color" content="#f9f7f2">
 <title>Sell Surplus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#f7f4ee; --panel:#ffffff; --ink:#1b1d1f; --muted:#5d6166; --line:#e3ddd2;
-  --brand:#1f7a4d; --brand-ink:#ffffff; --brand-soft:#e3f2e9;
-  --good:#1f7a4d; --good-soft:#e3f2e9;
-  --warn:#9a5b00; --warn-soft:#fdf0d8;
-  --bad:#b3261e; --bad-soft:#fbe3e1;
-  --info:#1d4f9c; --info-soft:#e3ecfa;
-  --ok:#3f5f4a; --ok-soft:#eef1ec;
+  --bg:#f9f7f2; --panel:#ffffff; --ink:#12201a; --muted:#5b6660; --line:#e7e3da;
+  --brand:#15803d; --brand-ink:#ffffff; --brand-soft:#e8f6ed;
+  --cta:#22c55e; --cta-ink:#052012; --deep:#12201a;
+  --good:#15803d; --good-soft:#e8f6ed;
+  --warn:#9a5b00; --warn-soft:#fdf2dc;
+  --bad:#b3261e; --bad-soft:#fbe5e3;
+  --info:#1d4f9c; --info-soft:#e6eefb;
+  --ok:#3f5f4a; --ok-soft:#eff2ee;
+  --serif:"DM Serif Display", Georgia, "Times New Roman", serif;
+  --sans:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#141614; --panel:#1e211f; --ink:#eeefec; --muted:#a7aca8; --line:#343a36;
-    --brand:#4cc285; --brand-ink:#0d1a12; --brand-soft:#173323;
-    --good:#5fd394; --good-soft:#173323;
+    --bg:#0f1512; --panel:#17201b; --ink:#eef3ef; --muted:#9fb0a6; --line:#2a362f;
+    --brand:#4ade80; --brand-ink:#052012; --brand-soft:#173324;
+    --cta:#22c55e; --cta-ink:#052012; --deep:#0b120e;
+    --good:#4ade80; --good-soft:#173324;
     --warn:#f0b65a; --warn-soft:#3a2a10;
     --bad:#f4877e; --bad-soft:#3c1a18;
     --info:#86b0f2; --info-soft:#18263d;
-    --ok:#b7c9bd; --ok-soft:#232a25;
+    --ok:#b7c9bd; --ok-soft:#202a24;
   }
 }
 :root[data-theme="dark"]{
-  --bg:#141614; --panel:#1e211f; --ink:#eeefec; --muted:#a7aca8; --line:#343a36;
-  --brand:#4cc285; --brand-ink:#0d1a12; --brand-soft:#173323;
-  --good:#5fd394; --good-soft:#173323;
+  --bg:#0f1512; --panel:#17201b; --ink:#eef3ef; --muted:#9fb0a6; --line:#2a362f;
+  --brand:#4ade80; --brand-ink:#052012; --brand-soft:#173324;
+  --cta:#22c55e; --cta-ink:#052012; --deep:#0b120e;
+  --good:#4ade80; --good-soft:#173324;
   --warn:#f0b65a; --warn-soft:#3a2a10;
   --bad:#f4877e; --bad-soft:#3c1a18;
   --info:#86b0f2; --info-soft:#18263d;
-  --ok:#b7c9bd; --ok-soft:#232a25;
+  --ok:#b7c9bd; --ok-soft:#202a24;
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -160,6 +168,7 @@ nav.bottom button.on .ni{transform:scale(1.12)}
 .res-list .r{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 .res-list .r:last-child{border-bottom:0}
 .due{border-color:var(--warn);background:var(--warn-soft)}
+
 /* ---- login ---- */
 body.locked header, body.locked main, body.locked nav.bottom{display:none}
 body.locked{padding-bottom:0}
@@ -217,12 +226,94 @@ body.public #public{display:block}
 .check input{width:24px;height:24px;accent-color:var(--brand)}
 .lockbtn{margin-left:8px;min-width:44px;min-height:44px;border-radius:12px;border:2px solid rgba(255,255,255,.5);background:transparent;color:var(--brand-ink);font-size:20px;cursor:pointer;flex:none}
 .empty .big{font-size:44px}
+/* =========================================================
+   Look & feel: warm off-white, serif headings, bright green
+   actions, line icons, raised centre "+" in the bottom bar.
+   ========================================================= */
+body{font-family:var(--sans);font-size:17px;padding-bottom:96px}
+h1,h2,.auth-name,.pub-shop,.hello{font-family:var(--serif);font-weight:400;letter-spacing:-.2px;color:var(--ink)}
+h1{font-size:31px;line-height:1.12;margin:2px 0 6px}
+h2{font-size:24px;margin:26px 0 10px}
+.eyebrow{font-family:var(--sans);text-transform:uppercase;letter-spacing:.09em;font-size:12.5px;font-weight:700;color:var(--brand);margin:6px 0 2px}
+.accent{color:var(--brand)}
+header{position:sticky;top:0;z-index:9;background:color-mix(in srgb, var(--bg) 92%, transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:var(--ink);border-bottom:1px solid var(--line);padding:10px 16px}
+.logo{display:flex;align-items:center;gap:10px;font-family:var(--sans);font-size:19px;font-weight:800;letter-spacing:-.3px;color:var(--ink)}
+.mark{width:34px;height:34px;border-radius:10px;background:var(--cta);display:grid;place-items:center;flex:none}
+.mark svg{width:20px;height:20px;stroke:var(--cta-ink)}
+.shop{margin-left:auto;max-width:48%;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);font:600 14px var(--sans);cursor:pointer;opacity:1}
+.shop span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shop svg{width:16px;height:16px;flex:none}
+.lockbtn{border:1px solid var(--line);color:var(--ink);background:var(--panel);border-radius:999px;font-size:17px;min-width:40px;min-height:40px}
+.card,.stat{border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 2px rgba(18,32,26,.04)}
+.stat{padding:16px}
+.stat .lb{font-size:14px;font-weight:600}
+.stat .vl{font-weight:800;letter-spacing:-.4px}
+.stat .ic{font-size:22px}
+.btn{border-radius:12px;border:1px solid var(--line);font-weight:700}
+.btn.primary{background:var(--cta);border-color:var(--cta);color:var(--cta-ink)}
+.btn.primary:active{filter:brightness(.95)}
+.chip{border-width:1px}
+.chip.on{border-color:var(--brand);background:var(--brand-soft);color:var(--brand)}
+.badge{font-size:14px}
+.say{border-width:1px}
+.field input,.field select,.cins input,.drow input,.drow select{border-width:1px;border-radius:12px}
+.field input:focus,.field select:focus,.cins input:focus,.drow input:focus,.drow select:focus{border-color:var(--cta);box-shadow:0 0 0 3px color-mix(in srgb, var(--cta) 22%, transparent)}
+.seg button{border-width:1px}
+.todo .t{font-family:var(--sans)}
+.hello{font-size:31px;line-height:1.12;margin:0 0 6px}
+/* best sellers mini chart */
+.bars{display:grid;gap:10px;margin-top:6px}
+.bar .bl{display:flex;justify-content:space-between;gap:8px;font-size:14.5px;font-weight:600}
+.bar .bl span:last-child{color:var(--muted);font-weight:600;white-space:nowrap}
+.bar .track{height:12px;border-radius:999px;background:var(--brand-soft);margin-top:5px;overflow:hidden}
+.bar .fill{height:100%;border-radius:999px;background:color-mix(in srgb, var(--cta) 55%, var(--brand-soft))}
+.bar.top .fill{background:var(--cta)}
+/* bottom bar */
+nav.bottom{background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.bottom button{font:600 12.5px var(--sans);color:var(--muted);gap:4px;min-height:64px}
+nav.bottom button svg{width:24px;height:24px;stroke:currentColor}
+nav.bottom button.on{color:var(--brand)}
+nav.bottom button.on svg{stroke-width:2.2}
+nav.bottom .fab{position:relative;color:var(--ink)}
+nav.bottom .fab .fabc{width:58px;height:58px;border-radius:50%;background:var(--cta);display:grid;place-items:center;margin-top:-26px;box-shadow:0 6px 18px color-mix(in srgb, var(--cta) 45%, transparent);border:4px solid var(--panel)}
+nav.bottom .fab .fabc svg{width:28px;height:28px;stroke:var(--cta-ink);stroke-width:2.6}
+/* quick-action sheet */
+.sheet-bg{position:fixed;inset:0;background:rgba(10,20,15,.45);z-index:30;display:none}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:31;background:var(--panel);border-radius:22px 22px 0 0;padding:10px 16px calc(18px + env(safe-area-inset-bottom));display:none;max-width:640px;margin:0 auto;box-shadow:0 -8px 30px rgba(0,0,0,.15)}
+body.sheet-open .sheet,body.sheet-open .sheet-bg{display:block}
+.sheet .grab{width:44px;height:5px;border-radius:9px;background:var(--line);margin:4px auto 12px}
+.sheet h2{margin:0 0 12px;font-size:23px}
+.sheet .opt{width:100%;display:flex;align-items:center;gap:14px;text-align:left;min-height:68px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg);margin-bottom:10px;cursor:pointer;color:var(--ink)}
+.sheet .opt .oi{width:44px;height:44px;border-radius:12px;background:var(--brand-soft);display:grid;place-items:center;font-size:24px;flex:none}
+.sheet .opt b{display:block;font-size:17px}
+.sheet .opt span{color:var(--muted);font-size:14px}
+/* welcome / login */
+#auth{background:var(--bg);color:var(--ink)}
+.auth-in{text-align:left;align-items:stretch;padding-top:22px}
+.auth-top{display:flex;align-items:center;gap:10px;font:800 19px var(--sans);letter-spacing:-.3px}
+.auth-hero{font-family:var(--serif);font-size:40px;line-height:1.05;letter-spacing:-.4px;margin:26px 0 10px}
+.auth-tag{opacity:1;color:var(--muted);font-size:17px;margin:0}
+.auth-card{box-shadow:0 1px 2px rgba(18,32,26,.05);border:1px solid var(--line)}
+.auth-card h2{font-size:25px}
+.pin-dots span{border-color:var(--cta)}
+.pin-dots span.on{background:var(--cta)}
+.keypad button{border:1px solid var(--line);background:var(--bg);font-family:var(--sans)}
+.benefits li{font-size:16px}
+/* shop page for customers */
+.pub-head{background:var(--deep);color:#fff}
+.pub-shop{color:#fff;font-size:32px}
+.pub-btns .call{background:#fff;color:var(--deep)}
+.pub-btns .wa{background:var(--cta);color:var(--cta-ink)}
 </style>
 </head>
 <body class="locked">
 <section id="auth" aria-live="polite"></section>
 <section id="public"></section>
-<header><div class="head"><div class="logo">🛒 Sell Surplus</div><div class="shop" id="shopName"></div><button class="lockbtn hidden" id="lockBtn" aria-label="Log out" title="Log out">🔒</button></div></header>
+<header><div class="head">
+  <div class="logo"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.2 10.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6.2"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></svg></span>Sell Surplus</div>
+  <button class="shop" data-goto="shop" aria-label="My shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M10 20v-5h4v5"/></svg><span id="shopName"></span></button>
+  <button class="lockbtn hidden" id="lockBtn" aria-label="Log out" title="Log out">🔒</button>
+</div></header>
 <main>
   <section id="tab-home"></section>
   <section id="tab-stock" class="hidden"></section>
@@ -231,12 +322,21 @@ body.public #public{display:block}
   <section id="tab-shop" class="hidden"></section>
 </main>
 <nav class="bottom" aria-label="Main"><div class="in" id="nav">
-  <button data-tab="home" class="on"><span class="ni">🏠</span>Home</button>
-  <button data-tab="stock"><span class="ni">📦</span>Stock</button>
-  <button data-tab="prices"><span class="ni">🏷️</span>Prices</button>
-  <button data-tab="suppliers"><span class="ni">🚚</span>Suppliers</button>
-  <button data-tab="shop"><span class="ni">⚙️</span>My shop</button>
+  <button data-tab="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg>Home</button>
+  <button data-tab="stock"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></svg>Stock</button>
+  <button class="fab" data-act="openSheet" aria-label="Add: count stock, goods arrived or new product"><span class="fabc"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>Add</button>
+  <button data-tab="prices"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="8" cy="8" r="1.5"/></svg>Prices</button>
+  <button data-tab="suppliers"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h12v10H2z"/><path d="M14 9h4l4 4v3h-8"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg>Suppliers</button>
 </div></nav>
+<div class="sheet-bg" data-act="closeSheet"></div>
+<div class="sheet" role="dialog" aria-label="Add">
+  <div class="grab"></div>
+  <h2>What do you want to do?</h2>
+  <button class="opt" data-act="startCount"><span class="oi">🔢</span><span><b>Count my stock</b><span>Once a week: what is on the shelf now</span></span></button>
+  <button class="opt" data-act="startDelivery"><span class="oi">🧾</span><span><b>Goods arrived</b><span>Take a photo of the supplier's receipt</span></span></button>
+  <button class="opt" data-act="newProductHome"><span class="oi">➕</span><span><b>Add a new product</b><span>Use a photo or type the details</span></span></button>
+  <button class="btn wide" data-act="closeSheet" style="margin-top:4px">Cancel</button>
+</div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -545,6 +645,8 @@ function analyze(){
 const $ = id => document.getElementById(id);
 const badge = a => `<span class="badge ${ACTIONS[a].cls}">${ACTIONS[a].icon} ${ACTIONS[a].label}</span>`;
 
+const CART_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.2 10.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6.2"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></svg>`;
+function greeting(){ const h=new Date().getHours(); return h<12 ? "Good morning" : h<17 ? "Good afternoon" : "Good evening"; }
 function renderHome(A){
   if (!A.P.length){
     const hello = auth.account ? `Welcome, ${auth.account.owner}!` : "Welcome!";
@@ -574,8 +676,9 @@ function renderHome(A){
   const intro = `This month your shop sold ${money(t.sales)}. Your profit was ${money(t.profit)}. You lost ${money(t.lost)} to spoiled or missing goods.`;
   const listenAll = intro + " Do these things first. " + top.map((x,i)=>`${i+1}. ${x.title}. ${x.text}`).join(" ");
   $("tab-home").innerHTML = `
-    <div class="spread"><div><h1>Your shop this month</h1></div>${canSpeak?`<button class="btn small" data-say="${esc(listenAll)}">🔊 Listen</button>`:""}</div>
-    <p class="sub">Simple advice to make more money.</p>
+    <div class="eyebrow">${esc(new Date().toLocaleDateString(undefined,{weekday:"long", day:"numeric", month:"long"}))}</div>
+    <div class="spread" style="align-items:flex-start;flex-wrap:nowrap"><h1 class="hello">${esc(greeting())}${auth.account&&auth.account.owner?", "+esc(auth.account.owner):""}</h1>${canSpeak?`<button class="btn small" data-say="${esc(listenAll)}" style="flex:none">🔊 Listen</button>`:""}</div>
+    <p class="sub">Here is your shop this month, and what to do next.</p>
     <button class="chip" data-goto="shop" data-focus="curInput" style="margin-bottom:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis">💱 Money: ${esc(cur().sym)} · ${esc(cur().name.split(" — ")[0].split(" (")[0])} · Change</button>
     <div class="stats">
       <div class="stat"><div class="ic">💰</div><div class="lb">Money from sales</div><div class="vl">${money(t.sales)}</div></div>
@@ -605,6 +708,12 @@ function renderHome(A){
         </div>
         <div style="margin-top:10px"><button class="btn small" data-goto="${x.go}">See more →</button></div>
       </div>`).join("") : `<div class="card empty"><div class="big">🎉</div>Everything looks good this month.</div>`}
+    ${(()=>{ const best=[...A.P].filter(p=>p.profit>0).sort((a,b)=>b.profit-a.profit).slice(0,5), max=best.length?best[0].profit:1;
+      return best.length ? `<div class="card" style="margin-top:14px">
+        <div class="eyebrow">Best sellers</div>
+        <div style="font-family:var(--serif);font-size:23px;margin:2px 0 8px">Where your profit comes from</div>
+        <div class="bars">${best.map((p,i)=>`<div class="bar ${i===0?"top":""}"><div class="bl"><span>${esc(p.name)}</span><span>${money(p.profit)}</span></div><div class="track"><div class="fill" style="width:${Math.max(4,Math.round(p.profit/max*100))}%"></div></div></div>`).join("")}</div>
+      </div>` : ""; })()}
     <h2>Get more customers</h2>
     <div class="card">
       <div class="todo">
@@ -1284,7 +1393,8 @@ async function handlePhoto(file){
 /* ---------------- actions ---------------- */
 function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("show"),2600); }
 function showTab(t){
-  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on", b.dataset.tab===t));
+  document.body.classList.remove("sheet-open");
+  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on", !!b.dataset.tab && b.dataset.tab===t));
   document.querySelectorAll("main > section").forEach(s=>s.classList.toggle("hidden", s.id!=="tab-"+t));
   try{ sessionStorage.setItem("ss:tab",t); }catch(e){}
   if (canSpeak) speechSynthesis.cancel();
@@ -1311,9 +1421,12 @@ function saveProduct(){
   renderAll(); toast("Saved ✔");
 }
 
-$("nav").addEventListener("click", e=>{ const b=e.target.closest("button"); if (b) showTab(b.dataset.tab); });
+$("nav").addEventListener("click", e=>{ const b=e.target.closest("button"); if (b && b.dataset.tab) showTab(b.dataset.tab); });
 document.addEventListener("click", e=>{
-  const el = e.target.closest("button,[data-goto]"); if (!el) return;
+  const el = e.target.closest("button,[data-goto],[data-act]"); if (!el) return;
+  if (el.closest(".sheet") || el.classList.contains("sheet-bg")) document.body.classList.remove("sheet-open");
+  if (el.dataset.act==="openSheet"){ document.body.classList.add("sheet-open"); return; }
+  if (el.dataset.act==="closeSheet") return;
   if (el.dataset.say!==undefined){ say(el.dataset.say); return; }
   if (el.dataset.goto){
     showTab(el.dataset.goto);
@@ -1438,7 +1551,8 @@ const SAY = {
 
 function renderAuth(msg="", ok=false){
   const a = auth, acct = a.account;
-  const head = `<div class="auth-logo">🛒</div><div class="auth-name">Sell Surplus</div><div class="auth-tag">More profit from your shop</div>`;
+  const head = `<div class="auth-top"><span class="mark" aria-hidden="true">${CART_SVG}</span>Sell Surplus</div>` +
+    (a.screen==="welcome" ? `<div class="auth-hero">More profit.<br><span class="accent">More customers.</span></div><p class="auth-tag">Simple advice for your shop, and a shop page that tells people what you sell.</p>` : "");
   let body = "";
   if (a.screen==="welcome"){
     body = `<div class="auth-card">
