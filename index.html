@@ -134,6 +134,32 @@ nav.bottom button.on .ni{transform:scale(1.12)}
 .ocr-status.work{color:var(--info)} .ocr-status.done{color:var(--good)} .ocr-status.fail{color:var(--bad)}
 .field input.filled,.field select.filled{border-color:var(--warn);background:var(--warn-soft)}
 .empty{text-align:center;color:var(--muted);padding:24px 8px}
+/* ---- counting & deliveries ---- */
+.bigbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.bigbtns .btn{min-height:72px;flex-direction:column;gap:2px;font-size:16px;padding:10px 6px;text-align:center}
+.bigbtns .btn .bi{font-size:26px;line-height:1}
+.crow{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+.crow:last-child{border-bottom:0}
+.crow .em{font-size:34px;width:44px;text-align:center;flex:none}
+.crow .nm{font-weight:700}
+.crow .mt{color:var(--muted);font-size:14px}
+.cins{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.cins label{font-size:13px;font-weight:700;color:var(--muted);display:block;margin-bottom:3px}
+.cins input,.drow input,.drow select{width:100%;min-height:50px;border-radius:12px;border:2px solid var(--line);background:var(--panel);padding:8px 10px;font-size:18px}
+.cins input:focus,.drow input:focus,.drow select:focus{outline:none;border-color:var(--brand)}
+.cins input.has{border-color:var(--brand);background:var(--brand-soft)}
+.savebar{position:sticky;bottom:76px;z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px;display:flex;gap:8px;box-shadow:0 4px 16px rgba(0,0,0,.08);margin-top:8px}
+.savebar .btn{flex:1}
+.drow{border:2px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:var(--panel)}
+.drow.filled{border-color:var(--warn);background:var(--warn-soft)}
+.drow .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.drow label{font-size:13px;font-weight:700;color:var(--muted);display:block;margin:6px 0 3px}
+.drow .top{display:flex;gap:8px;align-items:flex-end}
+.drow .top>div{flex:1;min-width:0}
+.xbtn{min-width:44px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--panel);font-size:18px;cursor:pointer;flex:none}
+.res-list .r{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.res-list .r:last-child{border-bottom:0}
+.due{border-color:var(--warn);background:var(--warn-soft)}
 /* ---- login ---- */
 body.locked header, body.locked main, body.locked nav.bottom{display:none}
 body.locked{padding-bottom:0}
@@ -348,9 +374,22 @@ const state = {
 if (!CURRENCIES[state.currency]) state.currency = SAMPLE_CURRENCY;
 // Still showing the sample shop? (Then changing money also converts the sample prices.)
 state.isSample = store.get("isSample", null) ?? state.products.every(p=>/^s\d+$/.test(p.id));
+// Stock history: weekly counts, deliveries and losses. Sales are worked out from them:
+//   sold = stock at last count + deliveries - stock now - losses
+const DAY = 864e5;
+function seedSampleCount(products){   // the sample shop gets a count from "last week" so a demo count works at once
+  const t = Date.now() - 7*DAY;
+  return products.map(p=>({type:"count", pid:p.id, qty:Math.round(p.in_stock + p.sold_month*7/30 + (p.lost_month||0)*7/30), t}));
+}
+state.events = store.get("events", null) || (state.isSample ? seedSampleCount(state.products) : []);
+state.mode = null;                    // Stock page: null | "count" | "countDone" | "delivery"
+state.delivery = {supplier:"", rows:[], status:"", kind:""};
+state.countResult = null;
+function loadSample(){ state.products=sampleIn(state.currency); state.suppliers=clone(SAMPLE_SUPPLIERS); state.isSample=true; state.events=seedSampleCount(state.products); }
+
 // What the shop shows to customers on its shared shop page
 state.online = Object.assign({phone:"", whatsapp:true, location:"", hours:"", showPrices:true}, store.get("online", {}));
-function save(){ return ["shopName","currency","products","suppliers","isSample","online"].map(k=>store.set(k,state[k])).every(Boolean); }
+function save(){ if (state.events.length>3000) state.events = state.events.slice(-3000); return ["shopName","currency","products","suppliers","isSample","online","events"].map(k=>store.set(k,state[k])).every(Boolean); }
 
 /* ---------------- money & words ---------------- */
 const cur = () => CURRENCIES[state.currency] || CURRENCIES.KES;
@@ -544,6 +583,14 @@ function renderHome(A){
       <div class="stat bad"><div class="ic">🗑️</div><div class="lb">Lost or spoiled</div><div class="vl">${money(t.lost)}</div></div>
       <div class="stat warn"><div class="ic">📦</div><div class="lb">Money stuck on shelf</div><div class="vl">${money(t.stuck)}</div></div>
     </div>
+    ${(()=>{ const lt=lastCountTime(), due=!lt||Date.now()-lt>7*DAY, next=lt?Math.max(1,7-Math.floor((Date.now()-lt)/DAY)):0;
+      return `<div class="card ${due?"due":""}" style="margin-top:12px">
+        <div class="todo"><div class="big">🔢</div><div class="body">
+          <div class="t">${due?"Time to count your stock":"Stock counted "+agoText(lt)}</div>
+          <div class="d">${due?"Count once a week so your advice uses real sales.":`Next count in ${next} day${next===1?"":"s"}. When goods arrive, take a photo of the receipt.`}</div>
+        </div></div>
+        <div class="row" style="margin-top:10px"><button class="btn small ${due?"primary":""}" data-act="startCount">🔢 Count my stock</button><button class="btn small" data-act="startDelivery">🧾 Goods arrived</button></div>
+      </div>`; })()}
     <h2>Do these first</h2>
     ${top.length ? top.map((x,i)=>`
       <div class="card">
@@ -575,7 +622,276 @@ function renderHome(A){
   `;
 }
 
+/* ---------------- stock history helpers ---------------- */
+const lastCountOf = (pid, before=Infinity) => { let best=null; for (const e of state.events) if (e.pid===pid && e.type==="count" && e.t<before && (!best || e.t>best.t)) best=e; return best; };
+const sumSince = (pid, type, t0, t1=Infinity) => state.events.reduce((s,e)=> e.pid===pid && e.type===type && e.t>t0 && e.t<=t1 ? s+(+e.qty||0) : s, 0);
+function lastCountTime(){ let t=0; for (const e of state.events) if (e.type==="count" && e.t>t) t=e.t; return t; }
+function agoText(t){
+  if (!t) return "never";
+  const d = Math.floor((Date.now()-t)/DAY);
+  return d<=0 ? "today" : d===1 ? "yesterday" : d+" days ago";
+}
+const shortDate = t => new Date(t).toLocaleDateString(undefined,{day:"numeric",month:"short"});
+function stockButtons(){
+  const t = lastCountTime(), due = !t || Date.now()-t > 7*DAY;
+  return `<div class="bigbtns">
+      <button class="btn ${due?"primary":""}" data-act="startCount"><span class="bi">🔢</span>Count my stock<span style="font-size:13px;font-weight:600;opacity:.85">Last: ${agoText(t)}</span></button>
+      <button class="btn" data-act="startDelivery"><span class="bi">🧾</span>Goods arrived<span style="font-size:13px;font-weight:600;opacity:.85">Photo of receipt</span></button>
+    </div>`;
+}
+
+/* ---------------- Count my stock ---------------- */
+function renderCount(){
+  const gi = g => { const i = Object.keys(GROUPS).indexOf(g); return i<0 ? 99 : i; };
+  const list = [...state.products].sort((a,b)=>gi(a.group)-gi(b.group) || a.name.localeCompare(b.name));
+  $("tab-stock").innerHTML = `
+    <div class="spread"><h1>🔢 Count my stock</h1>${sayBtn("Count what is on your shelf now and write the number. If some got spoiled, broken or lost since the last count, write that too. Leave empty what you did not count. Then tap Save count.")}</div>
+    <p class="sub">Count what is on your shelf <b>now</b>. If some got spoiled, broken or lost since the last count, write that too. Leave empty what you did not count.</p>
+    <div class="card">
+      ${list.map(p=>{
+        const last = lastCountOf(p.id);
+        const arrived = last ? sumSince(p.id,"delivery",last.t) : 0;
+        const meta = last ? `Last count: ${n0(last.qty)} on ${shortDate(last.t)}${arrived?` · +${n0(arrived)} arrived`:""}` : "First count";
+        return `<div class="crow">
+          <div class="em">${pic(p)}</div>
+          <div style="flex:1;min-width:0">
+            <div class="nm">${esc(p.name)}</div>
+            <div class="mt">${esc(meta)}</div>
+            <div class="cins">
+              <div><label>On shelf now</label><input type="number" inputmode="numeric" min="0" step="1" data-cnt="${esc(p.id)}" aria-label="${esc(p.name)} on shelf now"></div>
+              <div><label>Spoiled / lost</label><input type="number" inputmode="numeric" min="0" step="1" data-lost="${esc(p.id)}" aria-label="${esc(p.name)} spoiled or lost"></div>
+            </div>
+          </div>
+        </div>`;}).join("") || `<div class="empty">No products yet. Add products in My shop first.</div>`}
+    </div>
+    <div class="savebar"><button class="btn" data-act="cancelMode">Cancel</button><button class="btn primary" data-act="saveCount">✔ Save count</button></div>`;
+}
+function saveCount(){
+  const now = Date.now(), res = {counted:0, updated:[], first:0, odd:[], waiting:0};
+  document.querySelectorAll("[data-cnt]").forEach(inp=>{
+    const raw = inp.value.trim(); if (raw==="") return;
+    const qty = Math.max(0, Math.round(+raw)); if (!isFinite(qty)) return;
+    const pid = inp.dataset.cnt, p = state.products.find(x=>x.id===pid); if (!p) return;
+    const lostIn = document.querySelector(`[data-lost="${CSS.escape(pid)}"]`);
+    const lostNow = Math.max(0, Math.round(+(lostIn?.value||0))||0);
+    const prev = lastCountOf(pid);
+    if (lostNow) state.events.push({type:"loss", pid, qty:lostNow, t:now-1});
+    state.events.push({type:"count", pid, qty, t:now});
+    res.counted++;
+    p.in_stock = qty;
+    if (!prev){ res.first++; return; }
+    const days = (now - prev.t)/DAY;
+    const arrived = sumSince(pid,"delivery",prev.t,now), lost = sumSince(pid,"loss",prev.t,now);
+    let sold = prev.qty + arrived - qty - lost;
+    if (sold < 0){ res.odd.push(p.name); return; }   // a delivery was probably not recorded: keep the old sales figure
+    if (days < 3){ res.waiting++; return; }        // too soon to judge sales
+    p.sold_month = Math.round(sold*30/days);
+    p.lost_month = Math.round(lost*30/days);
+    p.salesFrom = {t:now, days:Math.round(days)};
+    res.updated.push({name:p.name, sold, days:Math.round(days), pic:pic(p)});
+  });
+  if (!res.counted){ toast("Write at least one number first."); return; }
+  save(); state.countResult = res; state.mode = "countDone"; renderAll(); window.scrollTo(0,0);
+  say(`Saved. You counted ${res.counted} products.`);
+}
+function renderCountDone(){
+  const r = state.countResult || {counted:0, updated:[], first:0, odd:[], waiting:0};
+  const top = [...r.updated].sort((a,b)=>b.sold-a.sold);
+  $("tab-stock").innerHTML = `
+    <h1>✅ Count saved</h1>
+    <p class="sub">You counted ${r.counted} product${r.counted===1?"":"s"}. Your advice is updated.</p>
+    ${r.updated.length?`<div class="card res-list"><b>Sold since your last count</b>${top.map(x=>`<div class="r"><span>${x.pic.startsWith("<img")?"":x.pic} ${esc(x.name)}</span><span><b>${n0(x.sold)}</b> in ${x.days} days</span></div>`).join("")}</div>`:""}
+    ${r.first?`<div class="card">🆕 ${r.first} product${r.first===1?" was":"s were"} counted for the first time. Count again next week and we will work out how many you sold.</div>`:""}
+    ${r.waiting?`<div class="card">⏳ ${r.waiting} product${r.waiting===1?" was":"s were"} counted less than 3 days ago. Count again in a few days to work out sales.</div>`:""}
+    ${r.odd.length?`<div class="card due">🤔 <b>More than expected:</b> ${r.odd.map(esc).join(", ")}. Did goods arrive without a receipt photo? Tap 🧾 Goods arrived next time.</div>`:""}
+    <button class="btn primary wide" data-act="cancelMode">See my stock advice →</button>`;
+}
+
+/* ---------------- Goods arrived (receipt photo) ---------------- */
+const SWAHILI = {unga:"maize flour", posho:"maize flour", sukari:"sugar", mafuta:"oil", mchele:"rice", chumvi:"salt", sabuni:"soap", maziwa:"milk", mkate:"bread", mayai:"eggs", chai:"tea", maharagwe:"beans", nyanya:"tomatoes", vitunguu:"onions", samaki:"fish", mandazi:"mandazi"};
+const normName = s => String(s||"").toLowerCase().replace(/[^a-z0-9à-ÿ ]/g," ").split(/\s+/).filter(Boolean).map(w=>SWAHILI[w]||w).join(" ");
+function matchProduct(name){
+  const a = normName(name).split(" ").filter(w=>w.length>1);
+  if (!a.length) return null;
+  let best=null, bestScore=0;
+  for (const p of state.products){
+    const b = new Set(normName(p.name).split(" ").filter(w=>w.length>1));
+    let hit = 0; a.forEach(w=>{ if (b.has(w) || [...b].some(x=>x.length>3 && (x.startsWith(w)||w.startsWith(x)))) hit++; });
+    const score = hit / Math.max(a.length, b.size);
+    if (score>bestScore){ bestScore=score; best=p; }
+  }
+  return bestScore>=0.4 ? best : null;
+}
+// Read item lines from plain OCR text: "Maize flour 2kg  12 x 160  1,920"
+function parseReceipt(text){
+  const skip = /total|subtotal|sub-total|vat|tax|change|cash|balance|thank|tel\b|phone|date|receipt|invoice|till|paybill|m-?pesa|served|customer|amount|qty|description/i;
+  const lines = String(text||"").split("\n").map(s=>s.trim()).filter(Boolean);
+  const supplier = (lines.slice(0,3).find(l=>/[A-Za-z]{3,}/.test(l) && !skip.test(l) && !/\d{3,}/.test(l)) || "").slice(0,40);
+  const items = [];
+  for (const line of lines){
+    if (!/[A-Za-z]{3,}/.test(line) || skip.test(line)) continue;
+    const sizes = line.match(/\d+(?:[.,]\d+)?\s?(?:kg|g|gm|ml|ltr|l)\b/gi) || [];
+    let rest = line; sizes.forEach(s=>rest=rest.replace(s," "));
+    const nums = (rest.match(/\d[\d,]*(?:\.\d+)?/g)||[]).map(s=>parseFloat(s.replace(/,/g,""))).filter(n=>isFinite(n)&&n>0);
+    if (!nums.length) continue;
+    let name = rest.replace(/\d[\d,]*(?:\.\d+)?/g," ").replace(/[x@×*=:\/\\|_-]+/gi," ").replace(/\s+/g," ").trim();
+    if ((name.match(/[A-Za-z]/g)||[]).length<3) continue;
+    name = (name+" "+sizes.join(" ")).trim().toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase()).slice(0,50);
+    let qty=null, cost=null;
+    if (nums.length>=3){
+      const [q,u,t] = nums.slice(-3);
+      if (Math.abs(q*u-t) <= Math.max(1,t*.05)){ qty=q; cost=u; }
+      else if (Math.abs(u*t-q) <= Math.max(1,q*.05)){ qty=Math.min(u,t); cost=Math.max(u,t); }
+      else { qty=q; cost=u; }
+    } else if (nums.length===2){
+      const [a,b] = nums;
+      qty = a; cost = /\bx\b|@|×/i.test(line) ? b : +(b/a).toFixed(2);
+    } else { cost = nums[0]; }
+    items.push({name, qty, cost});
+  }
+  return {supplier, items};
+}
+async function readReceiptWithClaude(img){
+  if (!(window.claude && typeof window.claude.use==="function")) return null;
+  const sample = await window.claude.use("sample").catch(()=>null);
+  if (!sample) return null;
+  const lim = await sample.limits().catch(()=>null);
+  if (!lim || !lim.images) return null;
+  const blob = await toBlob(scaled(img, 1800));
+  deliveryStatus("⏳ Claude is reading the receipt…","work");
+  const r = await sample.json(
+    `This is a photo of a supplier receipt or delivery note for a small shop in Africa. Money is ${cur().name}. ` +
+    `Reply with JSON only: {"supplier": shop or company name that sold the goods ("" if not shown), ` +
+    `"items": [{"name": product name with size, "quantity": number of units bought or null, "unit_price": price for ONE unit or null}]}. ` +
+    `Leave out totals, tax, change and payment lines. Never invent numbers that are not visible.`,
+    {images:[blob], modelTier:"quick"}
+  );
+  if (!r || !Array.isArray(r.items)) return null;
+  const num = v => (typeof v==="number" && isFinite(v) && v>0) ? v : null;
+  return {supplier: typeof r.supplier==="string" ? r.supplier.slice(0,40) : "",
+          items: r.items.slice(0,60).map(i=>({name:String(i.name||"").slice(0,50), qty:num(i.quantity), cost:num(i.unit_price)}))};
+}
+async function readReceiptWithTesseract(img){
+  deliveryStatus("⏳ Getting the reader ready (first time needs internet)…","work");
+  const T = await loadTesseract();
+  const res = await T.recognize(scaled(img, 2000), "eng", {logger: m=>{
+    if (m.status==="recognizing text") deliveryStatus(`⏳ Reading the receipt… ${Math.round((m.progress||0)*100)}%`,"work");
+  }});
+  return parseReceipt(res.data.text);
+}
+function deliveryStatus(text, kind){ state.delivery.status=text; state.delivery.kind=kind||""; const el=$("rcptStatus"); if (el){ el.textContent=text; el.className="ocr-status "+(kind||""); } }
+function syncDeliveryFromDom(){
+  const sup=$("d-sup"); if (sup) state.delivery.supplier = sup.value.trim();
+  document.querySelectorAll(".drow").forEach(row=>{
+    const i=+row.dataset.i, r=state.delivery.rows[i]; if (!r) return;
+    const g = k => row.querySelector(`[data-k="${k}"]`);
+    r.pid = g("pid").value; r.qty = g("qty").value; r.cost = g("cost").value;
+    if (g("name")) r.name = g("name").value; if (g("price")) r.price = g("price").value;
+  });
+}
+function renderDelivery(){
+  const d = state.delivery, sups=[...new Set(state.products.map(x=>x.supplier).filter(Boolean))];
+  const opts = sel => [...state.products].sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${esc(p.id)}" ${p.id===sel?"selected":""}>${esc(p.name)}</option>`).join("");
+  $("tab-stock").innerHTML = `
+    <div class="spread"><h1>🧾 Goods arrived</h1>${sayBtn("Take a photo of the receipt from your supplier. We read it and fill in what came. Check the yellow rows, then tap Save delivery.")}</div>
+    <p class="sub">Take a photo of the supplier's receipt. We fill in what came, then you check it.</p>
+    <div class="photo-box">
+      <div class="pb-btns" style="margin-top:0">
+        <label class="btn primary">📷 Photo of receipt<input type="file" id="rcptCam" accept="image/*" capture="environment" hidden></label>
+        <label class="btn">🖼️ Choose photo<input type="file" id="rcptPick" accept="image/*" hidden></label>
+      </div>
+      <div class="ocr-status ${d.kind}" id="rcptStatus" role="status">${esc(d.status)}</div>
+    </div>
+    <div class="field"><label for="d-sup">Supplier</label><input id="d-sup" type="text" list="d-sup-list" value="${esc(d.supplier)}" placeholder="e.g. Town Wholesaler"><datalist id="d-sup-list">${sups.map(s=>`<option value="${esc(s)}">`).join("")}</datalist></div>
+    ${d.rows.map((r,i)=>`
+      <div class="drow ${r.filled?"filled":""}" data-i="${i}">
+        <div class="top">
+          <div><label>Product${r.read?` <span style="font-weight:600">(receipt says: “${esc(r.read)}”)</span>`:""}</label>
+            <select data-k="pid" data-row="${i}"><option value="">— Choose —</option>${opts(r.pid)}<option value="new" ${r.pid==="new"?"selected":""}>➕ New product</option></select></div>
+          <button type="button" class="xbtn" data-delrow="${i}" aria-label="Remove row">✖</button>
+        </div>
+        ${r.pid==="new"?`<label>New product name</label><input data-k="name" type="text" value="${esc(r.name||"")}" placeholder="e.g. Maize flour 2kg">`:""}
+        <div class="g2">
+          <div><label>How many came</label><input data-k="qty" type="number" inputmode="numeric" min="0" step="1" value="${esc(r.qty??"")}"></div>
+          <div><label>Price for one (${esc(cur().sym)})</label><input data-k="cost" type="number" inputmode="decimal" min="0" step="any" value="${esc(r.cost??"")}"></div>
+        </div>
+        ${r.pid==="new"?`<label>You will sell one for (${esc(cur().sym)})</label><input data-k="price" type="number" inputmode="decimal" min="0" step="any" value="${esc(r.price??"")}">`:""}
+      </div>`).join("")}
+    <button class="btn wide" data-act="addRow" style="margin-bottom:8px">➕ Add an item</button>
+    <div class="savebar"><button class="btn" data-act="cancelMode">Cancel</button><button class="btn primary" data-act="saveDelivery">✔ Save delivery</button></div>`;
+}
+async function handleReceipt(file){
+  if (!file) return;
+  let img;
+  try{ img = await loadImage(file); }catch(e){ deliveryStatus("❌ This photo cannot be opened. Try another photo.","fail"); return; }
+  syncDeliveryFromDom();
+  deliveryStatus("⏳ Reading the receipt…","work");
+  let r=null;
+  try{ r = await readReceiptWithClaude(img); }catch(e){ r=null; }
+  if (!r){ try{ r = await readReceiptWithTesseract(img); }catch(e){ deliveryStatus("❌ Could not read the receipt here. Please add the items by hand.","fail"); return; } }
+  if (state.mode!=="delivery") return;
+  const d = state.delivery;
+  if (r.supplier && !d.supplier){
+    const key = s => normName(s).replace(/\b(ltd|limited|co|company|enterprises?|stores?)\b/g,"").replace(/s\b/g,"").replace(/\s+/g," ").trim();
+    const known = [...new Set(state.products.map(x=>x.supplier))].find(s=>key(s)===key(r.supplier));
+    d.supplier = known || r.supplier;
+  }
+  d.rows = d.rows.filter(x=>x.pid || x.qty || x.cost);   // drop empty rows
+  let matched=0;
+  for (const it of r.items){
+    const p = matchProduct(it.name);
+    if (p) matched++;
+    d.rows.push({pid: p ? p.id : "new", name: p ? "" : it.name, read: it.name, qty: it.qty ?? "", cost: it.cost ?? "", price: "", filled:true});
+  }
+  if (r.items.length){
+    d.status = `✅ We found ${r.items.length} item${r.items.length===1?"":"s"} (${matched} matched to your products). Check the yellow rows, then save.`; d.kind="done";
+    say("We filled in the yellow rows. Please check them, then save.");
+  } else { d.status = "🤔 We could not read items from this receipt. Please add them by hand."; d.kind="fail"; }
+  renderDelivery();
+}
+function saveDelivery(){
+  syncDeliveryFromDom();
+  const d = state.delivery, now = Date.now(), supplier = d.supplier || "";
+  // 1) Check every row first, so nothing is added twice if the owner has to fix something
+  const ok = [];
+  for (const r of d.rows){
+    const qty = Math.round(+r.qty||0), cost = +r.cost||0;
+    if (!r.pid && !qty) continue;
+    if (!r.pid){ toast("Please choose the product for each row."); return; }
+    if (!(qty>0)){ toast("Please write how many came."); return; }
+    if (r.pid==="new"){
+      const name=(r.name||"").trim(), price=+r.price||0;
+      if (!name){ toast("Please write the new product's name."); return; }
+      if (!(price>0)){ toast(`Please write the selling price for ${name}.`); return; }
+      ok.push({r, qty, cost, name, price});
+    } else if (state.products.some(x=>x.id===r.pid)) ok.push({r, qty, cost});
+  }
+  if (!ok.length){ toast("Add at least one item."); return; }
+  // 2) All good: add the stock
+  let n=0, units=0;
+  for (const {r, qty, cost, name, price} of ok){
+    let p;
+    if (r.pid==="new"){
+      const kind = guessKind(name) || {icon:"📦", group:"Food staples"};
+      p = {id:"p"+now+"_"+n, name, icon:kind.icon, group:kind.group, supplier:supplier||"Unknown supplier", cost:cost||0, price, sold_month:0, in_stock:0, lost_month:0};
+      state.products.push(p); state.isSample=false;
+    } else p = state.products.find(x=>x.id===r.pid);
+    state.events.push({type:"delivery", pid:p.id, qty, cost:cost||null, supplier, t:now});
+    p.in_stock = (+p.in_stock||0) + qty;
+    if (cost>0) p.cost = cost;
+    if (supplier) p.supplier = supplier;
+    n++; units+=qty;
+  }
+  if (supplier) state.suppliers[supplier] ||= {};
+  save(); state.mode=null; state.delivery={supplier:"", rows:[], status:"", kind:""};
+  renderAll(); toast(`Saved: ${n} product${n===1?"":"s"}, ${n0(units)} items ✔`);
+  say(`Saved. ${n} products added to your stock.`);
+}
+
 function renderStock(A){
+  if (state.mode==="count") return renderCount();
+  if (state.mode==="countDone") return renderCountDone();
+  if (state.mode==="delivery") return renderDelivery();
   const order = ["more","price","loss","less","stop","ok"];
   const counts = {}; A.P.forEach(p=>counts[p.action]=(counts[p.action]||0)+1);
   const f = state.filter;
@@ -583,6 +899,7 @@ function renderStock(A){
   $("tab-stock").innerHTML = `
     <h1>My stock</h1>
     <p class="sub">What to buy more of, what to buy less of, and what to stop.</p>
+    ${stockButtons()}
     <div class="chips">
       <button class="chip ${f==="all"?"on":""}" data-filter="all">All (${A.P.length})</button>
       ${order.filter(k=>counts[k]).map(k=>`<button class="chip ${f===k?"on":""}" data-filter="${k}">${ACTIONS[k].icon} ${ACTIONS[k].label} (${counts[k]})</button>`).join("")}
@@ -595,7 +912,7 @@ function renderStock(A){
             <div class="spread"><div class="nm">${esc(p.name)}</div>${badge(p.action)}</div>
             <div class="msg">${esc(p.msg)}</div>
             <div class="facts">
-              <span>🛍️ Sells ${n0(p.sold)} a month</span>
+              <span>🛍️ Sells ${n0(p.sold)} a month${p.salesFrom?" (from your counts)":""}</span>
               <span>⏳ Stock lasts ${daysText(p.days)}</span>
               <span>📈 Profit ${money(p.profit)} a month</span>
             </div>
@@ -683,7 +1000,7 @@ function productForm(p){
       <div class="field"><label for="f-group">Type of product</label><select id="f-group">${Object.keys(GROUPS).map(g=>`<option ${g===p.group?"selected":""}>${esc(g)}</option>`).join("")}</select></div>
       ${num("f-cost", `How much do you <u>buy</u> one for? (${esc(cur().sym)})`, p.cost)}
       ${num("f-price", `How much do you <u>sell</u> one for? (${esc(cur().sym)})`, p.price)}
-      ${num("f-sold", "How many did you sell last month?", p.sold_month)}
+      ${num("f-sold", "How many did you sell last month?", p.sold_month, "Your weekly stock count updates this for you.")}
       ${num("f-stock", "How many do you have now?", p.in_stock)}
       ${num("f-lost", "How many got spoiled, broken or lost last month?", p.lost_month, "Put 0 if none.")}
       <div class="field"><label for="f-sup">Who do you buy it from?</label><input id="f-sup" type="text" list="sup-list" value="${esc(p.supplier)}" placeholder="e.g. Town Wholesaler"><datalist id="sup-list">${supNames.map(s=>`<option value="${esc(s)}">`).join("")}</datalist></div>
@@ -1009,9 +1326,16 @@ document.addEventListener("click", e=>{
     p.price=+el.dataset.price; save(); renderAll(); toast(`${p.name}: new price ${money(p.price)} ✔`); return;
   }
   if (el.dataset.sup){ const s = state.suppliers[el.dataset.sup] ||= {}; s[el.dataset.q]=el.dataset.v; save(); renderAll(); return; }
+  if (el.dataset.delrow!==undefined){ syncDeliveryFromDom(); state.delivery.rows.splice(+el.dataset.delrow,1); if (!state.delivery.rows.length) state.delivery.rows.push({pid:"", qty:"", cost:""}); renderDelivery(); return; }
   if (el.dataset.edit){ state.editing=el.dataset.edit; state.pickedIcon=null; state.pickedPhoto=undefined; renderShop(); window.scrollTo(0,0); return; }
   if (el.dataset.icon){ state.pickedIcon=el.dataset.icon; document.querySelectorAll(".emojis button").forEach(b=>b.classList.toggle("on", b===el)); return; }
   switch (el.dataset.act){
+    case "startCount": showTab("stock"); state.mode="count"; renderStock(); window.scrollTo(0,0); break;
+    case "startDelivery": showTab("stock"); state.mode="delivery"; state.delivery={supplier:"", rows:[{pid:"", qty:"", cost:""}], status:"", kind:""}; renderStock(); window.scrollTo(0,0); break;
+    case "cancelMode": state.mode=null; state.countResult=null; renderAll(); window.scrollTo(0,0); break;
+    case "saveCount": saveCount(); break;
+    case "saveDelivery": saveDelivery(); break;
+    case "addRow": syncDeliveryFromDom(); state.delivery.rows.push({pid:"", qty:"", cost:""}); renderDelivery(); break;
     case "logout": logout(); break;
     case "shareShop": shareShop(); break;
     case "previewShop": previewShop(); break;
@@ -1034,21 +1358,23 @@ document.addEventListener("click", e=>{
     case "export": download("sell-surplus-products.csv", toCSV(state.products)); break;
     case "sample":
       if (confirm("Show the sample shop? Your own products will be replaced.")){
-        state.products=sampleIn(state.currency); state.suppliers=clone(SAMPLE_SUPPLIERS); state.isSample=true; state.shopName="Mama Amina's Shop"; save(); renderAll(); toast("Sample shop is back");
+        loadSample(); state.shopName="Mama Amina's Shop"; save(); renderAll(); toast("Sample shop is back");
       } break;
     case "clearAll":
-      if (confirm("Remove ALL products? This cannot be undone.")){ state.products=[]; state.suppliers={}; state.isSample=false; save(); renderAll(); toast("All products removed"); }
+      if (confirm("Remove ALL products? This cannot be undone.")){ state.products=[]; state.suppliers={}; state.isSample=false; state.events=[]; save(); renderAll(); toast("All products removed"); }
       break;
   }
 });
 document.addEventListener("change", e=>{
   const t=e.target;
   if ((t.id==="photoCam" || t.id==="photoPick") && t.files && t.files[0]){ const f=t.files[0]; t.value=""; handlePhoto(f); return; }
+  if ((t.id==="rcptCam" || t.id==="rcptPick") && t.files && t.files[0]){ const f=t.files[0]; t.value=""; handleReceipt(f); return; }
+  if (t.dataset && t.dataset.k==="pid"){ syncDeliveryFromDom(); renderDelivery(); return; }   // show or hide the "new product" boxes
   if (t.classList && t.classList.contains("filled")) t.classList.remove("filled");
   if (t.id==="shopInput"){ state.shopName=t.value.trim()||"My shop"; save(); renderAll(); }
   if (t.id==="curInput"){
     state.currency=t.value;
-    if (state.isSample){ state.products=sampleIn(state.currency); toast("Sample prices are now in "+cur().sym); }
+    if (state.isSample){ loadSample(); toast("Sample prices are now in "+cur().sym); }
     else toast("Money sign is now "+cur().sym+". Your prices did not change.");
     save(); renderAll();
   }
@@ -1165,7 +1491,7 @@ async function pinComplete(){
     a.account = {owner:a.draft.owner, phone:a.draft.phone, salt, hash: await hashPin(pin, salt)};
     store.set("auth", a.account); store.set("demo", false); a.demo=false;
     state.shopName = a.draft.shop;
-    if (state.isSample){ state.products=[]; state.suppliers={}; state.isSample=false; }   // a new shop starts empty
+    if (state.isSample){ state.products=[]; state.suppliers={}; state.isSample=false; state.events=[]; }   // a new shop starts empty
     save(); setUnlocked(true); a.first=""; a.pin="";
     openApp(); toast(`Welcome, ${a.account.owner}! ✔`);
     say(`Welcome ${a.account.owner}. Your shop is ready. Add your first product.`);
@@ -1201,7 +1527,7 @@ $("auth").addEventListener("click", e=>{
     case "speak": say(SAY[a.screen]||""); break;
     case "demo":
       a.demo=true; store.set("demo", true);
-      if (!state.products.length){ state.products=sampleIn(state.currency); state.suppliers=clone(SAMPLE_SUPPLIERS); state.isSample=true; save(); }
+      if (!state.products.length){ loadSample(); save(); }
       openApp(); break;
     case "toCreate": a.draft.shop = a.draft.shop || (state.isSample ? "" : state.shopName); showAuth("create"); break;
     case "back": showAuth(a.account ? "login" : "welcome"); break;
@@ -1228,6 +1554,8 @@ document.addEventListener("keydown", e=>{
   else if (e.key==="Backspace"){ e.preventDefault(); $("auth").querySelector(`[data-key="back"]`)?.click(); }
 });
 $("lockBtn").addEventListener("click", logout);
+// Count screen: mark rows that have a number so the owner sees what is done
+document.addEventListener("input", e=>{ const t=e.target; if (t.dataset && (t.dataset.cnt!==undefined || t.dataset.lost!==undefined)) t.classList.toggle("has", t.value.trim()!==""); });
 
 /* ============================================================
    Shop page for customers. No server: the products, prices and
